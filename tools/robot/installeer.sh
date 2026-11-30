@@ -4,7 +4,7 @@
 # Mag vaker gedraaid worden; wat al klaar is wordt overgeslagen.
 set -e
 MAP="$HOME/artikelrobot"
-SITES="proudkids:mdl86/proudkids-artikelen"
+SITES="proudkids:mdl86/proudkids-artikelen energieverstand:mdl86/energieverstand-artikelen"
 mkdir -p "$MAP/logs" && cd "$MAP"
 
 command -v git >/dev/null || { echo "Git ontbreekt. Eerst: sudo apt install -y git"; exit 1; }
@@ -21,24 +21,25 @@ if [ ! -f .env ]; then
   echo "Sleutels opgeslagen."
 fi
 
-[ -f deploykey ] || ssh-keygen -t ed25519 -N "" -f deploykey -C artikelrobot -q
-export GIT_SSH_COMMAND="ssh -i $MAP/deploykey -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
-
 for s in $SITES; do
   naam="${s%%:*}"; repo="${s#*:}"
+  sleutel="$MAP/deploykey"; [ "$naam" = proudkids ] || sleutel="$MAP/deploykey-$naam"
+  [ -f "$sleutel" ] || ssh-keygen -t ed25519 -N "" -f "$sleutel" -C "artikelrobot-$naam" -q
+  ssh_cmd="ssh -i $sleutel -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
   if [ ! -d "$naam/.git" ]; then
-    if ! git clone -q "git@github.com:$repo.git" "$naam" 2>/dev/null; then
+    if ! GIT_SSH_COMMAND="$ssh_cmd" git clone -q "git@github.com:$repo.git" "$naam" 2>/dev/null; then
       echo
-      echo "GitHub kent deze sleutel nog niet. Zet onderstaande regel bij $repo"
+      echo "GitHub kent de sleutel voor $naam nog niet. Zet onderstaande regel bij $repo"
       echo "onder Settings > Deploy keys > Add deploy key, vink 'Allow write access' aan,"
       echo "en draai dit script daarna nog een keer:"
       echo
-      cat deploykey.pub
+      cat "$sleutel.pub"
       exit 0
     fi
-    git -C "$naam" config user.name "Redactie"
-    git -C "$naam" config user.email "noreply@${naam}.nl"
   fi
+  git -C "$naam" config core.sshCommand "$ssh_cmd"
+  git -C "$naam" config user.name "Redactie"
+  git -C "$naam" config user.email "noreply@${naam}.nl"
 done
 
 cat > draai.sh <<'EOS'
@@ -46,7 +47,6 @@ cat > draai.sh <<'EOS'
 # draai.sh <site> <nieuw|herzien> [extra opties]
 MAP="$HOME/artikelrobot"; cd "$MAP/$1" || exit 1
 set -a; . "$MAP/.env"; set +a
-export GIT_SSH_COMMAND="ssh -i $MAP/deploykey -o IdentitiesOnly=yes"
 git pull -q --rebase origin main
 "$MAP/venv/bin/python" tools/robot/robot.py "${@:2}" 2>&1 | tee -a "$MAP/logs/$1.log"
 EOS
@@ -56,6 +56,7 @@ chmod +x draai.sh
 ( crontab -l 2>/dev/null | grep -v artikelrobot
   echo "7 11 * * 1,3,5 $MAP/draai.sh proudkids nieuw >/dev/null 2>&1 # artikelrobot"
   echo "37 11 * * 0,2,4,6 $MAP/draai.sh proudkids herzien >/dev/null 2>&1 # artikelrobot"
+  echo "22 11 * * 1,3,5 $MAP/draai.sh energieverstand nieuw >/dev/null 2>&1 # artikelrobot"
 ) | crontab -
 
 echo
