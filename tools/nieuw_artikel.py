@@ -5,6 +5,7 @@ Gebruik:
   python3 tools/nieuw_artikel.py --slug wanneer-zindelijk-worden \
       --titel "Wanneer wordt een kind zindelijk?" --categorie peuter \
       --samenvatting "Een of twee zinnen." --inhoud /pad/naar/inhoud.html \
+      [--beeld https://images.pexels.com/photos/... --beeld-alt "Wat er op de foto staat"]
       [--status publish|draft] [--bijwerken]
 """
 import argparse, json, pathlib, re, sys
@@ -26,6 +27,8 @@ def main():
     p.add_argument("--categorie", required=True)
     p.add_argument("--samenvatting", required=True)
     p.add_argument("--inhoud", required=True)
+    p.add_argument("--beeld", default="", help="foto van Pexels (adres op images.pexels.com)")
+    p.add_argument("--beeld-alt", default="", help="beschrijving van de foto")
     p.add_argument("--status", default="publish", choices=["publish", "draft"])
     p.add_argument("--bijwerken", action="store_true", help="bestaand artikel vervangen (versie gaat omhoog)")
     a = p.parse_args()
@@ -38,6 +41,12 @@ def main():
         fout("titel moet 10 tot 90 tekens zijn")
     if not (40 <= len(a.samenvatting) <= 200):
         fout("samenvatting moet 40 tot 200 tekens zijn")
+
+    if a.beeld:
+        if not re.fullmatch(r"https://images\.pexels\.com/photos/[0-9]+/[A-Za-z0-9_-]+\.(jpe?g|png)(\?[A-Za-z0-9=&%._-]*)?", a.beeld):
+            fout("beeld moet een fotobestand op images.pexels.com zijn")
+        if not (10 <= len(a.beeld_alt) <= 140):
+            fout("bij een beeld hoort een beschrijving (--beeld-alt) van 10 tot 140 tekens")
 
     inhoud = pathlib.Path(a.inhoud).read_text(encoding="utf-8").strip()
     if len(inhoud.encode("utf-8")) > 150_000:
@@ -77,10 +86,15 @@ def main():
             fout("dit artikel bestaat al; gebruik --bijwerken om het te vervangen")
         versie = int(json.loads(doel.read_text(encoding="utf-8")).get("versie", 1)) + 1
 
-    doel.write_text(json.dumps({
+    gegevens = {
         "slug": a.slug, "titel": a.titel, "categorie": a.categorie,
-        "samenvatting": a.samenvatting, "status": a.status, "versie": versie, "inhoud": inhoud,
-    }, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        "samenvatting": a.samenvatting, "status": a.status, "versie": versie,
+    }
+    if a.beeld:
+        gegevens["beeld"] = a.beeld
+        gegevens["beeld_alt"] = a.beeld_alt
+    gegevens["inhoud"] = inhoud
+    doel.write_text(json.dumps(gegevens, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
     index_pad = ROOT / "index.json"
     index = [r for r in json.loads(index_pad.read_text(encoding="utf-8")) if r.get("slug") != a.slug]

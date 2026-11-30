@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Proudkids – artikelen ophalen
  * Description: Houdt de beheerder buiten beeld (geen auteurspagina, geen gebruikerslijst) en haalt nieuwe artikelen op uit de GitHub-map mdl86/proudkids-artikelen en plaatst ze. Leest alleen uit die ene map en laat alleen artikeltekst door.
- * Version: 1.1.0
+ * Version: 1.2.0
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -141,11 +141,38 @@ function ev_ophalen_uitvoeren() {
 		}
 		if ( is_wp_error( $id ) ) {
 			$uit['fouten'][] = $slug . ': ' . $id->get_error_message();
+		} elseif ( ! empty( $a['beeld'] ) && get_post_meta( $id, '_ev_beeld_bron', true ) !== $a['beeld'] ) {
+			$fout = ev_ophalen_beeld( $id, (string) $a['beeld'], isset( $a['beeld_alt'] ) ? (string) $a['beeld_alt'] : '' );
+			if ( $fout ) {
+				$uit['fouten'][] = $slug . ': beeld niet geplaatst (' . $fout . ')';
+			}
 		}
 	}
 
 	update_option( 'ev_ophalen_laatst', array( 'tijd' => time(), 'uit' => $uit ), false );
 	return $uit;
+}
+
+/* ---------- Foto bovenaan het artikel: alleen van Pexels ---------- */
+
+function ev_ophalen_beeld( $post_id, $url, $alt ) {
+	if ( ! preg_match( '#^https://images\.pexels\.com/photos/[0-9]+/[A-Za-z0-9_-]+\.(jpe?g|png)(\?[A-Za-z0-9=&%._-]*)?$#', $url ) ) {
+		return 'adres niet toegestaan';
+	}
+	require_once ABSPATH . 'wp-admin/includes/media.php';
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+	$alt  = sanitize_text_field( $alt );
+	$foto = media_sideload_image( $url, $post_id, $alt ? $alt : null, 'id' );
+	if ( is_wp_error( $foto ) || ! $foto ) {
+		return is_wp_error( $foto ) ? $foto->get_error_message() : 'ophalen mislukt';
+	}
+	if ( $alt ) {
+		update_post_meta( $foto, '_wp_attachment_image_alt', $alt );
+	}
+	set_post_thumbnail( $post_id, $foto );
+	update_post_meta( $post_id, '_ev_beeld_bron', $url );
+	return '';
 }
 
 /* ---------- Onder Gereedschap: laatste resultaat en een knop ---------- */

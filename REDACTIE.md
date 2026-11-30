@@ -22,7 +22,7 @@ Harde regels:
 - Bedragen, percentages en termijnen van regelingen (toeslagen, verlof, kinderbijslag) altijd met het jaar erbij waarvoor ze gelden.
 - Politiek omstreden punten en opvoedkwesties waarover deskundigen verschillen, beschrijf je neutraal: wat is besloten of geadviseerd, wat is voorgesteld, door wie. Geen oordeel over ouders die het anders doen.
 - Neem geen zinnen over uit bronnen; schrijf alles in eigen woorden.
-- Geen koopknoppen, geen afbeeldingen.
+- Geen koopknoppen en geen afbeeldingen in de tekst. De enige foto is die bovenaan (stap 3b).
 - Affiliatelinks mogen, maar alleen de links die letterlijk in `AFFILIATE.md` staan. Staat er voor een aanbieder geen link in dat bestand, dan plaats je geen affiliatelink en verzin je er geen. Zie "Affiliatelinks" hieronder.
 
 ## Affiliatelinks
@@ -57,6 +57,17 @@ Link in de tekst naar 2 of 3 bestaande artikelen op de site waar dat past (adres
 Schrijf ook een samenvatting van 1 of 2 zinnen, 40 tot 160 tekens.
 
 De inhoud is WordPress-blokopmaak, exact volgens `SJABLONEN.md`. Gebruik geen andere blokken en geen losse html.
+
+## Stap 3b: foto bovenaan
+
+Zoek op pexels.com één levensechte foto die bij het onderwerp past (ouder met kind, baby, peuter, schoolkind, of het voorwerp waar het over gaat). Alleen Pexels; geen andere beeldbanken, geen foto's van winkels, fabrikanten of nieuwssites.
+
+- Open de fotopagina op pexels.com en neem het adres van het fotobestand over. Dat begint met `https://images.pexels.com/photos/` en eindigt op `.jpeg`, `.jpg` of `.png`, eventueel met `?auto=compress&cs=tinysrgb&w=1600` erachter. Verzin of raad nooit een adres: gebruik alleen een adres dat je in deze run op pexels.com hebt zien staan.
+- De foto is liggend, rustig en vriendelijk. Geen foto waarop een kind ziek, verdrietig, bloot of in bad is, geen herkenbare logo's of merknamen, geen tekst in beeld.
+- Bij onderwerpen over ziekte, zorgen of problemen kies je een neutraal beeld (handen, een kinderkamer, speelgoed) in plaats van een herkenbaar gezicht.
+- Schrijf een beschrijving van 10 tot 140 tekens van wat er te zien is, zonder namen.
+- Gebruik geen foto die al bij een ander artikel in `artikelen/` staat.
+- Geef de foto mee met `--beeld` en `--beeld-alt` in stap 5. Vind je geen geschikte foto of twijfel je over het adres, dan laat je beide weg: het artikel krijgt dan de standaardillustratie. Een artikel wordt nooit tegengehouden om de foto.
 
 ## Stap 4: onafhankelijke controle
 
