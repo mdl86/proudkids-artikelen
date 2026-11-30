@@ -47,6 +47,7 @@ cat > draai.sh <<'EOS'
 # draai.sh <site> <nieuw|herzien> [extra opties]
 MAP="$HOME/artikelrobot"; cd "$MAP/$1" || exit 1
 set -a; . "$MAP/.env"; set +a
+eigen="ANTHROPIC_API_KEY_$(echo "$1" | tr a-z A-Z)"; [ -n "${!eigen}" ] && export ANTHROPIC_API_KEY="${!eigen}"
 git pull -q --rebase origin main
 "$MAP/venv/bin/python" tools/robot/robot.py "${@:2}" 2>&1 | tee -a "$MAP/logs/$1.log"
 EOS
