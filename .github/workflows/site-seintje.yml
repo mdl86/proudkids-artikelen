@@ -1,0 +1,13 @@
+name: Site een seintje geven
+on:
+  push:
+    branches: [main]
+    paths: ['index.json', 'artikelen/**']
+jobs:
+  seintje:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wachten tot GitHub de nieuwe bestanden uitserveert
+        run: sleep 420
+      - name: Site vragen om nieuwe artikelen op te halen
+        run: curl -fsS -m 60 "https://proudkids.nl/wp-json/proudkids/v1/ophalen" || true

@@ -1,0 +1,237 @@
+/*
+Theme Name: Proudkids
+Description: Snel, toegankelijk thema voor proudkids.nl. Uitleg en inspiratie voor ouders, van zwangerschap tot schoolkind.
+Version: 1.0.0
+Requires at least: 6.4
+Requires PHP: 7.4
+License: GNU General Public License v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: proudkids
+*/
+
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url("assets/fonts/inter-latin-wght-normal.woff2") format("woff2")}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url("assets/fonts/space-grotesk-latin-wght-normal.woff2") format("woff2")}
+
+:root{
+--ev-inkt:#2B1F2E;--ev-zacht:#FBF4EE;--ev-accent:#FFB48A;--ev-link:#9B2456;--ev-grijs:#5A4A55;
+--ev-rand:#E2D5CC;--ev-rand-licht:#EFE5DD;--ev-donker-kaart:#3F2D42;--ev-licht-tekst:#DCCFD8;
+--ev-kop:"Space Grotesk",system-ui,sans-serif;--ev-tekst:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+--ev-rand-pad:clamp(16px,4vw,40px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:24px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;font-family:var(--ev-tekst);color:var(--ev-inkt);background:#fff;font-size:17px;line-height:1.6}
+img{max-width:100%;height:auto}
+a{color:var(--ev-link)}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--ev-link);outline-offset:2px}
+h1,h2,h3{font-family:var(--ev-kop);font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:0}
+p{margin:0}
+.screen-reader-text{position:absolute;left:-9999px}
+.skip-link{position:absolute;left:-9999px;top:8px;background:var(--ev-inkt);color:#fff;padding:12px 16px;border-radius:10px;z-index:10}
+.skip-link:focus{left:8px}
+.ev-wrap{max-width:calc(1200px + 2 * var(--ev-rand-pad));margin:0 auto;padding-left:var(--ev-rand-pad);padding-right:var(--ev-rand-pad)}
+.ev-sectie{padding-top:clamp(40px,6vw,80px);padding-bottom:clamp(40px,6vw,80px)}
+.ev-zacht{background:var(--ev-zacht)}
+.ev-sectiekop{font-size:clamp(26px,3vw,36px);margin-bottom:28px}
+
+/* knoppen */
+.ev-knop{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 22px;border-radius:12px;border:1.5px solid var(--ev-accent);background:var(--ev-accent);color:var(--ev-inkt);text-decoration:none;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.ev-knop:hover{filter:brightness(.95)}
+.ev-knop--rand{background:#fff;border-color:var(--ev-inkt)}
+.ev-knop--donker{background:var(--ev-inkt);border-color:var(--ev-inkt);color:#fff}
+.ev-knop--klein{min-height:44px;padding:0 18px;border-radius:10px;font-size:15px}
+.ev-icoonknop{width:44px;height:44px;border-radius:10px;border:1px solid var(--ev-rand);background:#fff;color:var(--ev-inkt);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+
+/* header */
+.ev-header{background:#fff;border-bottom:1px solid var(--ev-rand-licht)}
+.ev-header__in{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.ev-logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ev-inkt);min-height:44px}
+.ev-logo__blok{width:34px;height:34px;border-radius:9px;background:var(--ev-accent);display:flex;align-items:center;justify-content:center}
+.ev-logo__woord{font-family:var(--ev-kop);font-weight:700;font-size:21px;letter-spacing:-.02em}
+.ev-logo__woord span{font-weight:500}
+.ev-nav ul{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:28px;font-size:15px;font-weight:500}
+.ev-nav a{color:var(--ev-inkt);text-decoration:none;padding:12px 0;display:block}
+.ev-nav a:hover,.ev-nav .current-menu-item>a,.ev-nav .current-cat>a,.ev-nav .current-post-ancestor>a{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.ev-header__acties{display:flex;align-items:center;gap:8px}
+.ev-menuknop{display:none}
+.ev-zoekbalk{border-top:1px solid var(--ev-rand-licht);padding:16px 0}
+.ev-zoekform{display:flex;gap:10px}
+.ev-zoekform input[type=search]{flex:1 1 auto;min-width:0;min-height:52px;padding:0 16px;border-radius:12px;border:1.5px solid #7A6A74;font:inherit;color:var(--ev-inkt)}
+.ev-mobielmenu{border-top:1px solid var(--ev-rand-licht);padding:8px var(--ev-rand-pad) 16px}
+.ev-mobielmenu ul{list-style:none;margin:0;padding:0;font-weight:500}
+.ev-mobielmenu a{color:var(--ev-inkt);text-decoration:none;min-height:48px;display:flex;align-items:center;border-bottom:1px solid var(--ev-rand-licht)}
+.ev-mobielmenu li:last-child a{border-bottom:0}
+[hidden]{display:none !important}
+
+/* hero home */
+.ev-hero__in{padding-top:clamp(40px,6vw,88px);padding-bottom:clamp(40px,6vw,88px);display:flex;flex-wrap:wrap;align-items:center;gap:clamp(28px,4vw,56px)}
+.ev-hero__tekst{flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:20px}
+.ev-boventitel{font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ev-grijs)}
+.ev-hero h1{font-size:clamp(36px,5.2vw,64px);line-height:1.05;letter-spacing:-.03em}
+.ev-hero__intro{font-size:clamp(17px,1.5vw,20px);color:var(--ev-grijs);max-width:560px}
+.ev-hero__knoppen{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;max-width:500px;padding-top:4px}
+.ev-hero__knoppen .ev-knop{min-height:54px}
+.ev-vinkjes{list-style:none;margin:0;padding:6px 0 0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--ev-grijs)}
+.ev-vinkjes li{display:flex;align-items:center;gap:8px}
+.ev-keuze{flex:1 1 360px;min-width:0;background:var(--ev-inkt);color:#fff;border-radius:20px;padding:clamp(22px,3vw,36px);display:flex;flex-direction:column;gap:16px}
+.ev-keuze h2{font-size:24px}
+.ev-keuze p{font-size:15px;color:var(--ev-licht-tekst)}
+.ev-keuze__lijst{display:flex;flex-direction:column;gap:10px}
+.ev-keuze__lijst a{min-height:56px;padding:0 18px;border-radius:12px;background:var(--ev-donker-kaart);color:#fff;text-decoration:none;font-weight:500;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ev-keuze__lijst a:hover{background:#553D58}
+.ev-keuze__lijst svg{color:var(--ev-accent);flex:0 0 18px}
+
+/* onderwerpen */
+.ev-onderwerpen{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.ev-onderwerp{border:1px solid var(--ev-rand);border-radius:16px;padding:24px;text-decoration:none;color:var(--ev-inkt);display:flex;flex-direction:column;gap:16px}
+.ev-onderwerp:hover{border-color:var(--ev-inkt)}
+.ev-onderwerp__icoon{flex:0 0 52px;width:52px;height:52px;border-radius:14px;background:var(--ev-zacht);display:flex;align-items:center;justify-content:center}
+.ev-onderwerp__tekst{min-width:0;display:flex;flex-direction:column;gap:6px}
+.ev-onderwerp__naam{font-family:var(--ev-kop);font-weight:700;font-size:20px}
+.ev-onderwerp__uitleg{font-size:15px;color:var(--ev-grijs)}
+
+/* artikelkaarten */
+.ev-nieuw{display:flex;flex-wrap:wrap;gap:24px}
+.ev-uitgelicht{flex:1 1 460px;min-width:0;background:#fff;border-radius:20px;text-decoration:none;color:var(--ev-inkt);display:flex;flex-direction:column;overflow:hidden}
+.ev-uitgelicht img{display:block;width:100%;flex:1 0 clamp(160px,22vw,260px);min-height:0;height:clamp(160px,22vw,260px);object-fit:cover;background:var(--ev-inkt)}
+.ev-uitgelicht__tekst{padding:28px;display:flex;flex-direction:column;gap:12px}
+.ev-uitgelicht__titel{font-family:var(--ev-kop);font-weight:700;font-size:clamp(22px,2.4vw,30px);line-height:1.15;letter-spacing:-.02em}
+.ev-uitgelicht__intro{font-size:16px;color:var(--ev-grijs)}
+.ev-klein{font-size:14px;color:var(--ev-grijs)}
+.ev-label{align-self:flex-start;display:inline-block;font-size:13px;font-weight:600;background:var(--ev-accent);color:var(--ev-inkt);padding:4px 10px;border-radius:999px}
+.ev-nieuw__lijst{flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.ev-kaart{flex:1 1 auto;background:#fff;border-radius:16px;padding:20px 24px;text-decoration:none;color:var(--ev-inkt);display:flex;align-items:center;justify-content:space-between;gap:16px}
+.ev-kaart--rand{border:1px solid var(--ev-rand)}
+.ev-kaart:hover .ev-kaart__titel,.ev-uitgelicht:hover .ev-uitgelicht__titel{text-decoration:underline}
+.ev-kaart__tekst{min-width:0;display:flex;flex-direction:column;gap:6px}
+.ev-kaart__cat{font-size:13px;font-weight:600;color:var(--ev-link)}
+.ev-kaart__titel{font-family:var(--ev-kop);font-weight:700;font-size:19px;line-height:1.25}
+.ev-kaart svg{flex:0 0 20px}
+.ev-lijst{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.ev-paginering{padding-top:28px;display:flex;flex-wrap:wrap;gap:8px}
+.ev-paginering .page-numbers{min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--ev-rand);border-radius:10px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ev-inkt);font-weight:600}
+.ev-paginering .current{background:var(--ev-inkt);color:#fff;border-color:var(--ev-inkt)}
+
+/* zo werken wij */
+.ev-werkwijze{background:var(--ev-inkt);color:#fff}
+.ev-werkwijze__rij{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
+.ev-werkwijze__rij h3{font-size:20px;color:var(--ev-accent);margin-bottom:8px;letter-spacing:0}
+.ev-werkwijze__rij p{font-size:16px;color:var(--ev-licht-tekst)}
+
+/* nieuwsbrief */
+.ev-mail{display:flex;flex-wrap:wrap;align-items:center;gap:24px}
+.ev-mail>div{flex:1 1 360px;min-width:0}
+.ev-mail h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:8px}
+.ev-mail p{color:var(--ev-grijs)}
+.ev-mail form{flex:1 1 360px;min-width:0;display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.ev-mail__veld{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.ev-mail label{font-size:14px;font-weight:600}
+.ev-mail input[type=email]{min-height:52px;padding:0 16px;border-radius:12px;border:1.5px solid #7A6A74;font:inherit;color:var(--ev-inkt);width:100%}
+
+/* footer */
+.ev-footer{background:var(--ev-zacht);border-top:1px solid var(--ev-rand-licht);font-size:15px}
+.ev-footer__in{padding-top:48px;padding-bottom:32px;display:flex;flex-direction:column;gap:28px}
+.ev-footer__kolommen{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:28px}
+.ev-footer__kolommen>div{display:flex;flex-direction:column}
+.ev-footer__kop{font-weight:600;padding-bottom:4px}
+.ev-footer a{color:var(--ev-inkt);padding:8px 0}
+.ev-footer ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.ev-footer li a{display:inline-block}
+.ev-footer__slogan{color:var(--ev-grijs);padding-top:4px}
+.ev-footer__onder{font-size:14px;color:var(--ev-grijs);border-top:1px solid var(--ev-rand);padding-top:20px}
+
+/* paginakop */
+.ev-kop__in{padding-top:clamp(24px,4vw,56px);padding-bottom:clamp(24px,4vw,56px);display:flex;flex-direction:column;gap:16px}
+.ev-kruimel{font-size:14px;color:var(--ev-grijs);display:flex;flex-wrap:wrap;gap:8px}
+.ev-kop h1{max-width:860px;font-size:clamp(30px,4.2vw,52px);line-height:1.08;letter-spacing:-.03em}
+.ev-kop__intro{max-width:720px;font-size:clamp(17px,1.5vw,20px);color:var(--ev-grijs)}
+.ev-kop__meta{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--ev-grijs);padding-top:4px}
+
+/* artikel */
+.ev-artikel-rij{padding-top:clamp(28px,4vw,56px);padding-bottom:clamp(28px,4vw,56px);display:flex;flex-wrap:wrap;align-items:flex-start;gap:clamp(28px,4vw,56px)}
+.ev-artikel{flex:999 1 560px;min-width:0;max-width:760px;font-size:18px;line-height:1.65}
+.ev-zij{flex:1 1 280px;min-width:0;position:sticky;top:24px;display:flex;flex-direction:column;gap:20px}
+.ev-melding{font-size:15px;color:var(--ev-grijs);border:1px solid var(--ev-rand);border-radius:12px;padding:14px 18px;margin-bottom:28px}
+.ev-toc{border:1px solid var(--ev-rand);border-radius:16px;padding:20px 24px;margin-bottom:28px}
+.ev-toc__kop{font-family:var(--ev-kop);font-weight:700;font-size:18px;padding-bottom:4px}
+.ev-toc ol{list-style:none;margin:0;padding:0 !important;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 24px}
+.ev-toc a{display:block;padding:9px 0}
+.ev-inhoud>*{margin-top:0;margin-bottom:14px}
+.ev-inhoud>h2{font-size:clamp(24px,2.6vw,32px);margin-top:36px}
+.ev-inhoud>h2:first-child{margin-top:0}
+.ev-inhoud>h3{font-size:22px;margin-top:24px;letter-spacing:-.01em}
+.ev-inhoud ul,.ev-inhoud ol{padding-left:22px}
+.ev-inhoud li{margin-bottom:6px}
+.ev-inhoud figure{margin-left:0;margin-right:0}
+.ev-inhoud img{border-radius:16px}
+.ev-inhoud .alignwide,.ev-inhoud .alignfull{max-width:100%}
+
+.ev-kort{background:var(--ev-inkt);color:#fff;border-radius:20px;padding:clamp(22px,3vw,32px);font-size:17px;margin-bottom:28px !important}
+.ev-kort p,.ev-kort ul{margin:0 0 14px}
+.ev-kort ul:last-child,.ev-kort p:last-child{margin-bottom:0}
+.ev-kort__titel{font-family:var(--ev-kop);font-weight:700;font-size:22px;color:var(--ev-accent)}
+.ev-kort li{margin-bottom:8px}
+.ev-kort a{color:#fff}
+
+
+
+/* tabellen */
+.wp-block-table{margin:0 0 14px;overflow-x:auto;border:1px solid var(--ev-rand);border-radius:16px}
+.wp-block-table table{table-layout:auto !important;width:100%;min-width:520px;border-collapse:collapse;font-size:16px}
+.wp-block-table th,.wp-block-table td{padding:14px 18px;text-align:left;border:0;vertical-align:middle}
+.wp-block-table thead{border-bottom:0}
+.wp-block-table thead th{background:var(--ev-zacht);font-weight:600}
+.wp-block-table tbody tr{border-top:1px solid var(--ev-rand-licht)}
+.wp-block-table thead+tbody tr:first-child{border-top:0}
+.wp-block-table tbody td:first-child,.wp-block-table tbody th{font-weight:600}
+.wp-block-table figcaption{padding:12px 18px;font-size:14px;color:var(--ev-grijs);border-top:1px solid var(--ev-rand-licht)}
+.wp-block-table td:last-child>a:only-child{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--ev-accent);color:var(--ev-inkt);text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+
+/* product */
+
+/* vragen */
+.wp-block-details{border:1px solid var(--ev-rand);border-radius:14px;padding:4px 20px;margin-bottom:12px !important}
+.wp-block-details summary{font-weight:600;padding:14px 0;cursor:pointer}
+.wp-block-details>*:not(summary){margin:0;padding-bottom:16px;color:var(--ev-grijs)}
+
+.ev-bronnen{background:var(--ev-zacht);border-radius:16px;padding:22px 24px;font-size:16px;margin-top:28px !important}
+.ev-bronnen p,.ev-bronnen ol{margin:0 0 8px}
+.ev-bronnen p:last-child{margin-bottom:0}
+.ev-bronnen__titel{font-family:var(--ev-kop);font-weight:700;font-size:20px}
+.ev-over{border-top:1px solid var(--ev-rand);margin-top:28px;padding-top:24px;font-size:16px;color:var(--ev-grijs)}
+.ev-over strong{display:block;color:var(--ev-inkt);font-weight:600;font-size:18px;margin-bottom:4px}
+
+/* zijkolom */
+.ev-zijkaart{background:var(--ev-inkt);color:#fff;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px}
+.ev-zijkaart__kop{font-family:var(--ev-kop);font-weight:700;font-size:21px}
+.ev-zijkaart p{font-size:16px;color:var(--ev-licht-tekst)}
+.ev-zijkaart .ev-knop{min-height:48px}
+.ev-leesook{border:1px solid var(--ev-rand);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:4px}
+.ev-leesook__kop{font-family:var(--ev-kop);font-weight:700;font-size:19px;padding-bottom:6px}
+.ev-leesook a{color:var(--ev-inkt);font-weight:500;padding:10px 0;border-top:1px solid var(--ev-rand-licht)}
+
+/* gewone pagina */
+.ev-pagina{max-width:820px;margin:0 auto;padding:clamp(28px,4vw,56px) var(--ev-rand-pad);font-size:18px;line-height:1.65}
+.ev-pagina--breed{max-width:calc(1200px + 2 * var(--ev-rand-pad))}
+.ev-leeg{color:var(--ev-grijs)}
+
+@media (max-width:860px){
+.ev-nav,.ev-header__cta{display:none}
+.ev-menuknop{display:flex}
+.ev-onderwerp{flex-direction:row;align-items:flex-start;padding:18px;gap:14px}
+.ev-mail .ev-knop,.ev-zoekform .ev-knop{width:100%}
+.ev-zoekform{flex-wrap:wrap}
+.ev-kruimel__laatste{display:none}
+.ev-zij{position:static}
+.wp-block-table.ev-stapel table{min-width:0}
+}
+@media print{.ev-header,.ev-footer,.ev-zij,.ev-toc{display:none}}
+
+/* beeld bij artikelen */
+.ev-kopbeeld{margin:0 0 28px}
+.ev-kopbeeld img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:18px;background:var(--ev-zacht)}
+.ev-inhoud .wp-block-image{margin:28px 0}
+.ev-inhoud .wp-block-image img{display:block;width:100%;max-height:520px;object-fit:cover;border-radius:16px;background:var(--ev-zacht)}
+.ev-namen ul,.ev-inhoud ul.ev-namen{columns:3 110px;column-gap:24px}
+@media (min-width:1100px){.ev-onderwerpen{grid-template-columns:repeat(5,1fr)}}
