@@ -168,9 +168,17 @@ def bronnen_zoeken(o):
     tools = [{"type": CFG["zoektool"], "name": "web_search", "max_uses": CFG["max_zoekacties"],
               "allowed_domains": CFG["bron_domeinen"]}]
     tekst = ""
-    for _ in range(3):
-        r = vraag(CFG["model_klein"], "Je zoekt bronnen voor de redactie. Datum: " + DATUM,
-                  berichten, tools=tools, max_tokens=2000, naam="bronnen zoeken")
+    for _ in range(4):
+        try:
+            r = vraag(CFG["model_klein"], "Je zoekt bronnen voor de redactie. Datum: " + DATUM,
+                      berichten, tools=tools, max_tokens=2000, naam="bronnen zoeken")
+        except anthropic.BadRequestError as e:
+            geblokt = re.findall(r"'([a-z0-9.-]+\.[a-z]+)'", str(e)) if "not accessible" in str(e) else []
+            if not geblokt:
+                raise
+            log(f"zoeken overslaat geblokte sites: {geblokt}")
+            tools[0]["allowed_domains"] = [d for d in tools[0]["allowed_domains"] if d not in geblokt]
+            continue
         tekst += "".join(b.text for b in r.content if b.type == "text")
         if r.stop_reason != "pause_turn":
             break
