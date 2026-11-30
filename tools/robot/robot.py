@@ -131,7 +131,21 @@ def tool_invoer(r, naam):
     for b in r.content:
         if b.type == "tool_use" and b.name == naam:
             return b.input
-    raise RuntimeError(f"geen antwoord via {naam} (stop: {r.stop_reason})")
+    return None
+
+
+def vraag_tool(model, system, tekst, tool, naam, max_tokens=12000):
+    """Vraag een antwoord via een tool. Sommige modellen staan geen verplichte tool toe,
+    dus we vragen het en dringen zo nodig één keer aan."""
+    berichten = [{"role": "user", "content": tekst + f"\n\nGeef je antwoord met de tool {tool['name']}."}]
+    for _ in range(2):
+        r = vraag(model, system, berichten, tools=[tool], max_tokens=max_tokens, naam=naam)
+        uit = tool_invoer(r, tool["name"])
+        if uit is not None:
+            return uit
+        berichten += [{"role": "assistant", "content": r.content},
+                      {"role": "user", "content": f"Gebruik nu de tool {tool['name']} voor je antwoord."}]
+    raise RuntimeError(f"geen antwoord via {tool['name']} (stop: {r.stop_reason})")
 
 
 def toegestaan(url):
@@ -243,20 +257,14 @@ def schrijven(o, bronnen):
         t += ("\nDit is een herziening van een oud artikel dat al bij Google bekend is. Houd het onderwerp en "
               "wat goed was, maar alles moet nu op de bronnen steunen.\nOude tekst:\n" + o["oude_tekst"][:12000] + "\n")
     t += f"\nBestaande artikelen om naar te linken:\n{bestaande_artikelen()}\n\nBRONNEN\n{bronnenblok(bronnen)}"
-    r = vraag(CFG["model_schrijven"], system, [{"role": "user", "content": t}],
-              tools=[ARTIKEL_TOOL], tool_choice={"type": "tool", "name": "artikel_opslaan"},
-              max_tokens=12000, naam="schrijven")
-    return tool_invoer(r, "artikel_opslaan")
+    return vraag_tool(CFG["model_schrijven"], system, t, ARTIKEL_TOOL, "schrijven")
 
 
 def controleren(a, bronnen):
     system = lees("tools/robot/controle.md") + "\n\n" + regels_tekst()
     t = (f"TITEL: {a['titel']}\nSAMENVATTING: {a['samenvatting']}\n\nINHOUD:\n{a['inhoud']}\n\n"
          f"BRONNEN (vandaag opgehaald)\n{bronnenblok(bronnen)}")
-    r = vraag(CFG["model_controle"], system, [{"role": "user", "content": t}],
-              tools=[CONTROLE_TOOL], tool_choice={"type": "tool", "name": "controle_opslaan"},
-              max_tokens=12000, naam="controle")
-    return tool_invoer(r, "controle_opslaan")
+    return vraag_tool(CFG["model_controle"], system, t, CONTROLE_TOOL, "controle")
 
 
 def herstellen(a, fout):
@@ -264,10 +272,7 @@ def herstellen(a, fout):
               "voor de foutmelding; voeg geen nieuwe feiten toe. Antwoord met de tool artikel_opslaan.\n\n"
               + lees("SJABLONEN.md"))
     t = f"Foutmelding: {fout}\n\nTITEL: {a['titel']}\nSAMENVATTING: {a['samenvatting']}\n\nINHOUD:\n{a['inhoud']}"
-    r = vraag(CFG["model_schrijven"], system, [{"role": "user", "content": t}],
-              tools=[ARTIKEL_TOOL], tool_choice={"type": "tool", "name": "artikel_opslaan"},
-              max_tokens=12000, naam="herstellen")
-    n = tool_invoer(r, "artikel_opslaan")
+    n = vraag_tool(CFG["model_schrijven"], system, t, ARTIKEL_TOOL, "herstellen")
     n["foto_zoekterm"] = a.get("foto_zoekterm", "")
     return n
 
