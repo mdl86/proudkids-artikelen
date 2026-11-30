@@ -9,7 +9,7 @@ Gebruik (vanuit de map van de repository):
 
 Sleutels komen uit de omgeving: ANTHROPIC_API_KEY (verplicht), PEXELS_API_KEY (optioneel).
 """
-import argparse, datetime, json, os, pathlib, re, subprocess, sys, tempfile, time
+import argparse, datetime, html, json, os, pathlib, re, subprocess, sys, tempfile, time
 
 import anthropic
 import requests
@@ -27,7 +27,10 @@ MAANDEN = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augu
            "september", "oktober", "november", "december"]
 VANDAAG = datetime.date.today()
 DATUM = f"{VANDAAG.day} {MAANDEN[VANDAAG.month - 1]} {VANDAAG.year}"
-UA = {"User-Agent": "Mozilla/5.0 (redactie; +%s)" % CFG["site"]}
+UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
+                    "Chrome/131.0 Safari/537.36",
+      "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "nl-NL,nl;q=0.9,en;q=0.5"}
 
 client = anthropic.Anthropic()
 verbruik = []
@@ -180,20 +183,27 @@ def bronnen_zoeken(o):
 
 
 def ophalen(url):
+    url = html.unescape(url)
     try:
-        h = requests.get(url, headers=UA, timeout=25)
-        if h.status_code != 200 or "html" not in h.headers.get("content-type", ""):
+        h = requests.get(url, headers=UA, timeout=30, allow_redirects=True)
+        if h.status_code != 200:
+            log(f"  niet opgehaald ({h.status_code}): {url}")
             return None
+        if "html" not in h.headers.get("content-type", "html"):
+            log(f"  geen webpagina ({h.headers.get('content-type')}): {url}")
+            return None
+        t = ""
         if trafilatura:
-            t = trafilatura.extract(h.text, include_links=False, include_tables=True) or ""
-        else:
-            t = re.sub(r"<(script|style|nav|footer|header)[^>]*>.*?</\1>", " ", h.text, flags=re.S | re.I)
-            t = re.sub(r"<[^>]+>", " ", t)
+            t = trafilatura.extract(h.text, include_links=False, include_tables=True, favor_recall=True) or ""
+        if len(t.split()) < 80:
+            t = re.sub(r"<(script|style|nav|footer|header|noscript)[^>]*>.*?</\1>", " ", h.text, flags=re.S | re.I)
+            t = html.unescape(re.sub(r"<[^>]+>", " ", t))
         titel = re.search(r"<title[^>]*>(.*?)</title>", h.text, re.S | re.I)
         woorden = t.split()
         if len(woorden) < 80:
+            log(f"  te weinig tekst ({len(woorden)} woorden): {url}")
             return None
-        return {"url": url, "titel": (titel.group(1).strip() if titel else url)[:150],
+        return {"url": url, "titel": html.unescape(titel.group(1).strip() if titel else url)[:150],
                 "tekst": " ".join(woorden[: CFG["woorden_per_bron"]])}
     except Exception as e:
         log(f"  ophalen mislukt: {url} ({e.__class__.__name__})")
@@ -288,7 +298,7 @@ def links_in_orde(inhoud, bronnen):
     bron_urls = {b["url"].rstrip("/") for b in bronnen}
     aff = lees("AFFILIATE.md")
     fout = []
-    for u in externe_links(inhoud):
+    for u in map(html.unescape, externe_links(inhoud)):
         if u.startswith(CFG["site"]) or u.rstrip("/") in bron_urls or (u in aff and "http" in aff):
             continue
         fout.append(u)
@@ -297,7 +307,7 @@ def links_in_orde(inhoud, bronnen):
 
 def bronnen_uit_artikel(inhoud):
     deel = inhoud.split('class="wp-block-group ev-bronnen"', 1)
-    return list(dict.fromkeys(externe_links(deel[1]))) if len(deel) == 2 else []
+    return list(dict.fromkeys(html.unescape(u) for u in externe_links(deel[1]))) if len(deel) == 2 else []
 
 
 # ---------- foto ----------
