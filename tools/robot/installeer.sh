@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Installeert de artikelrobot in ~/artikelrobot. Raakt niets anders op de server aan.
+# Draaien:  bash <(curl -fsSL https://raw.githubusercontent.com/mdl86/proudkids-artikelen/main/tools/robot/installeer.sh)
+# Mag vaker gedraaid worden; wat al klaar is wordt overgeslagen.
+set -e
+MAP="$HOME/artikelrobot"
+SITES="proudkids:mdl86/proudkids-artikelen"
+mkdir -p "$MAP/logs" && cd "$MAP"
+
+command -v git >/dev/null || { echo "Git ontbreekt. Eerst: sudo apt install -y git"; exit 1; }
+if [ ! -x venv/bin/python ]; then
+  python3 -m venv venv 2>/dev/null || { echo "Eerst: sudo apt install -y python3-venv"; exit 1; }
+fi
+venv/bin/pip install -q --upgrade anthropic requests trafilatura
+
+if [ ! -f .env ]; then
+  read -rs -p "Plak je Anthropic API-sleutel en druk Enter: " A; echo
+  read -rs -p "Plak je Pexels API-sleutel (of alleen Enter om over te slaan): " P; echo
+  printf 'ANTHROPIC_API_KEY=%s\nPEXELS_API_KEY=%s\n' "$A" "$P" > .env
+  chmod 600 .env
+  echo "Sleutels opgeslagen."
+fi
+
+[ -f deploykey ] || ssh-keygen -t ed25519 -N "" -f deploykey -C artikelrobot -q
+export GIT_SSH_COMMAND="ssh -i $MAP/deploykey -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+
+for s in $SITES; do
+  naam="${s%%:*}"; repo="${s#*:}"
+  if [ ! -d "$naam/.git" ]; then
+    if ! git clone -q "git@github.com:$repo.git" "$naam" 2>/dev/null; then
+      echo
+      echo "GitHub kent deze sleutel nog niet. Zet onderstaande regel bij $repo"
+      echo "onder Settings > Deploy keys > Add deploy key, vink 'Allow write access' aan,"
+      echo "en draai dit script daarna nog een keer:"
+      echo
+      cat deploykey.pub
+      exit 0
+    fi
+    git -C "$naam" config user.name "Redactie"
+    git -C "$naam" config user.email "noreply@${naam}.nl"
+  fi
+done
+
+cat > draai.sh <<'EOS'
+#!/usr/bin/env bash
+# draai.sh <site> <nieuw|herzien> [extra opties]
+MAP="$HOME/artikelrobot"; cd "$MAP/$1" || exit 1
+set -a; . "$MAP/.env"; set +a
+export GIT_SSH_COMMAND="ssh -i $MAP/deploykey -o IdentitiesOnly=yes"
+git pull -q --rebase origin main
+"$MAP/venv/bin/python" tools/robot/robot.py "${@:2}" 2>&1 | tee -a "$MAP/logs/$1.log"
+EOS
+chmod +x draai.sh
+
+# Planning (servertijd UTC): ma/wo/vr een nieuw artikel, di/do/za/zo een herziening.
+( crontab -l 2>/dev/null | grep -v artikelrobot
+  echo "7 11 * * 1,3,5 $MAP/draai.sh proudkids nieuw >/dev/null 2>&1 # artikelrobot"
+  echo "37 11 * * 0,2,4,6 $MAP/draai.sh proudkids herzien >/dev/null 2>&1 # artikelrobot"
+) | crontab -
+
+echo
+echo "Klaar. Proef zonder publiceren:  ~/artikelrobot/draai.sh proudkids herzien --proef"

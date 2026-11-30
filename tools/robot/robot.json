@@ -1,0 +1,18 @@
+{
+ "site": "https://proudkids.nl",
+ "model_schrijven": "claude-sonnet-5-5",
+ "model_controle": "claude-sonnet-5-5",
+ "model_klein": "claude-haiku-5-5",
+ "zoektool": "web_search_20250305",
+ "max_zoekacties": 5,
+ "woorden_per_bron": 2500,
+ "max_bronnen": 7,
+ "bron_domeinen": [
+  "rijksoverheid.nl", "overheid.nl", "belastingdienst.nl", "toeslagen.nl", "uwv.nl", "svb.nl",
+  "rivm.nl", "voedingscentrum.nl", "thuisarts.nl", "ncj.nl", "groeigids.nl", "ggdghor.nl",
+  "veiligheid.nl", "consumentenbond.nl", "nvwa.nl", "nibud.nl", "nji.nl",
+  "kenniscentrumborstvoeding.nl", "borstvoeding.nl", "knov.nl", "deverloskundige.nl",
+  "cbs.nl", "anwb.nl", "meertens.knaw.nl", "cjgrijnmond.nl", "opvoeden.nl", "zorgvoorbeter.nl"
+ ],
+ "foto_zoeken": true
+}

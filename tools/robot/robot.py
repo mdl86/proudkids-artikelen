@@ -1,0 +1,456 @@
+#!/usr/bin/env python3
+"""Artikelrobot: schrijft, controleert en plaatst één artikel per run.
+
+Gebruik (vanuit de map van de repository):
+  python3 tools/robot/robot.py nieuw              # volgend onderwerp uit ONDERWERPEN.md
+  python3 tools/robot/robot.py herzien            # volgend oud artikel uit HERZIEN.md
+  python3 tools/robot/robot.py nieuw --slug x     # een bepaald onderwerp
+  python3 tools/robot/robot.py herzien --proef    # alles doen behalve pushen
+
+Sleutels komen uit de omgeving: ANTHROPIC_API_KEY (verplicht), PEXELS_API_KEY (optioneel).
+"""
+import argparse, datetime, json, os, pathlib, re, subprocess, sys, tempfile, time
+
+import anthropic
+import requests
+
+try:
+    import trafilatura
+except ImportError:
+    trafilatura = None
+
+HIER = pathlib.Path(__file__).resolve().parent
+ROOT = HIER.parent.parent
+CFG = json.loads((HIER / "robot.json").read_text(encoding="utf-8"))
+STAAT_PAD = pathlib.Path(os.environ.get("ROBOT_STAAT", str(pathlib.Path.home() / ".artikelrobot-staat.json")))
+MAANDEN = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus",
+           "september", "oktober", "november", "december"]
+VANDAAG = datetime.date.today()
+DATUM = f"{VANDAAG.day} {MAANDEN[VANDAAG.month - 1]} {VANDAAG.year}"
+UA = {"User-Agent": "Mozilla/5.0 (redactie; +%s)" % CFG["site"]}
+
+client = anthropic.Anthropic()
+verbruik = []
+
+
+def log(t):
+    print(f"[{datetime.datetime.now():%H:%M:%S}] {t}", flush=True)
+
+
+def lees(naam):
+    p = ROOT / naam
+    return p.read_text(encoding="utf-8") if p.exists() else ""
+
+
+def staat():
+    try:
+        return json.loads(STAAT_PAD.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def staat_opslaan(s):
+    STAAT_PAD.write_text(json.dumps(s, indent=1), encoding="utf-8")
+
+
+def sleutel(slug):
+    return f"{ROOT.name}:{slug}"
+
+
+# ---------- onderwerp kiezen ----------
+
+def regels(bestand):
+    uit = []
+    for r in lees(bestand).splitlines():
+        m = re.match(r"\s*\d+\.\s+(.*)", r)
+        if m and "|" in m.group(1):
+            uit.append([d.strip() for d in m.group(1).split("|")])
+    return uit
+
+
+def bestaat(slug):
+    return (ROOT / "artikelen" / f"{slug}.json").exists()
+
+
+def kies(soort, slug=None):
+    s = staat()
+    if soort == "nieuw":
+        for d in regels("ONDERWERPEN.md"):
+            if len(d) < 4:
+                continue
+            o = {"slug": d[0], "titel": d[1], "categorie": d[2], "zoekwoorden": d[3], "aanwijzing": ""}
+            if slug and o["slug"] != slug:
+                continue
+            if not slug and (bestaat(o["slug"]) or s.get(sleutel(o["slug"]), 0) >= 2):
+                continue
+            return o
+    else:
+        oud = {a["slug"]: a for a in json.loads(lees("wordpress/thema/inc/oud.json") or "[]")}
+        for d in regels("HERZIEN.md"):
+            if len(d) < 3:
+                continue
+            o = {"slug": d[0], "categorie": d[1], "zoekwoorden": d[2],
+                 "aanwijzing": d[3] if len(d) > 3 else ""}
+            if slug and o["slug"] != slug:
+                continue
+            if not slug and (bestaat(o["slug"]) or s.get(sleutel(o["slug"]), 0) >= 2):
+                continue
+            a = oud.get(o["slug"], {})
+            o["titel"] = a.get("titel", o["slug"])
+            o["oude_tekst"] = re.sub(r"<!--.*?-->", "", a.get("inhoud", ""), flags=re.S)
+            c = ROOT / "concepten" / f"{o['slug']}.json"
+            if c.exists():
+                o["concept"] = json.loads(c.read_text(encoding="utf-8"))
+            return o
+    return None
+
+
+# ---------- AI-aanroepen ----------
+
+def vraag(model, system, berichten, tools=None, tool_choice=None, max_tokens=8000, naam=""):
+    sys_blokken = [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]
+    for poging in range(4):
+        try:
+            kw = dict(model=model, max_tokens=max_tokens, system=sys_blokken, messages=berichten)
+            if tools:
+                kw["tools"] = tools
+            if tool_choice:
+                kw["tool_choice"] = tool_choice
+            r = client.messages.create(**kw)
+            u = r.usage
+            verbruik.append((naam, model, u.input_tokens, getattr(u, "cache_read_input_tokens", 0) or 0,
+                             u.output_tokens))
+            return r
+        except (anthropic.RateLimitError, anthropic.APIConnectionError, anthropic.InternalServerError) as e:
+            log(f"API-fout ({e.__class__.__name__}), opnieuw over {20 * (poging + 1)} s")
+            time.sleep(20 * (poging + 1))
+    raise SystemExit("API bleef fouten geven")
+
+
+def tool_invoer(r, naam):
+    for b in r.content:
+        if b.type == "tool_use" and b.name == naam:
+            return b.input
+    raise RuntimeError(f"geen antwoord via {naam} (stop: {r.stop_reason})")
+
+
+def toegestaan(url):
+    host = re.sub(r"^www\.", "", requests.utils.urlparse(url).hostname or "")
+    return any(host == d or host.endswith("." + d) for d in CFG["bron_domeinen"])
+
+
+def bronnen_zoeken(o):
+    vraagtekst = (
+        f"Onderwerp voor een artikel op een Nederlandse ouderssite: {o['titel']}\n"
+        f"Zoekwoorden: {o['zoekwoorden']}\n{o.get('aanwijzing', '')}\n\n"
+        "Zoek de beste Nederlandse pagina's die dit onderwerp feitelijk onderbouwen (regels, bedragen, "
+        "adviezen, leeftijden). Kies 5 tot 7 pagina's, liefst van verschillende organisaties. "
+        "Geef daarna alleen de adressen, één per regel, zonder verdere tekst.")
+    berichten = [{"role": "user", "content": vraagtekst}]
+    tools = [{"type": CFG["zoektool"], "name": "web_search", "max_uses": CFG["max_zoekacties"],
+              "allowed_domains": CFG["bron_domeinen"]}]
+    tekst = ""
+    for _ in range(3):
+        r = vraag(CFG["model_klein"], "Je zoekt bronnen voor de redactie. Datum: " + DATUM,
+                  berichten, tools=tools, max_tokens=2000, naam="bronnen zoeken")
+        tekst += "".join(b.text for b in r.content if b.type == "text")
+        if r.stop_reason != "pause_turn":
+            break
+        berichten += [{"role": "assistant", "content": r.content}]
+    urls = []
+    for u in re.findall(r"https://[^\s)\]>\"']+", tekst):
+        u = u.rstrip(".,;")
+        if toegestaan(u) and u not in urls:
+            urls.append(u)
+    return urls[: CFG["max_bronnen"]]
+
+
+def ophalen(url):
+    try:
+        h = requests.get(url, headers=UA, timeout=25)
+        if h.status_code != 200 or "html" not in h.headers.get("content-type", ""):
+            return None
+        if trafilatura:
+            t = trafilatura.extract(h.text, include_links=False, include_tables=True) or ""
+        else:
+            t = re.sub(r"<(script|style|nav|footer|header)[^>]*>.*?</\1>", " ", h.text, flags=re.S | re.I)
+            t = re.sub(r"<[^>]+>", " ", t)
+        titel = re.search(r"<title[^>]*>(.*?)</title>", h.text, re.S | re.I)
+        woorden = t.split()
+        if len(woorden) < 80:
+            return None
+        return {"url": url, "titel": (titel.group(1).strip() if titel else url)[:150],
+                "tekst": " ".join(woorden[: CFG["woorden_per_bron"]])}
+    except Exception as e:
+        log(f"  ophalen mislukt: {url} ({e.__class__.__name__})")
+        return None
+
+
+def bronnenblok(bronnen):
+    return "\n\n".join(f"=== BRON {i + 1}: {b['titel']}\nAdres: {b['url']}\n{b['tekst']}"
+                       for i, b in enumerate(bronnen))
+
+
+def bestaande_artikelen():
+    uit = []
+    for p in sorted((ROOT / "artikelen").glob("*.json")):
+        a = json.loads(p.read_text(encoding="utf-8"))
+        uit.append(f"- {a['titel']}: {CFG['site']}/{a['slug']}/")
+    for a in json.loads(lees("wordpress/thema/inc/oud.json") or "[]"):
+        if not bestaat(a["slug"]):
+            uit.append(f"- {a['titel']}: {CFG['site']}/{a['slug']}/")
+    return "\n".join(uit)
+
+
+ARTIKEL_TOOL = {
+    "name": "artikel_opslaan",
+    "description": "Sla het artikel op.",
+    "input_schema": {"type": "object", "required": ["titel", "samenvatting", "inhoud", "foto_zoekterm"],
+                     "properties": {
+                         "titel": {"type": "string", "description": "10 tot 90 tekens"},
+                         "samenvatting": {"type": "string", "description": "40 tot 160 tekens"},
+                         "inhoud": {"type": "string", "description": "volledige inhoud in WordPress-blokopmaak"},
+                         "foto_zoekterm": {"type": "string",
+                                           "description": "2 tot 4 Engelse woorden voor een rustige stockfoto"}}}}
+
+CONTROLE_TOOL = {
+    "name": "controle_opslaan",
+    "description": "Sla het oordeel van de controle op.",
+    "input_schema": {"type": "object", "required": ["oordeel", "verslag"],
+                     "properties": {
+                         "oordeel": {"type": "string",
+                                     "enum": ["GOEDGEKEURD", "GOEDGEKEURD_NA_VERBETERING", "AFGEKEURD"]},
+                         "verslag": {"type": "string"},
+                         "titel": {"type": "string"}, "samenvatting": {"type": "string"},
+                         "inhoud": {"type": "string"}}}}
+
+
+def regels_tekst():
+    return (f"Datum van vandaag: {DATUM}.\n\n# REDACTIE.md\n{lees('REDACTIE.md')}\n\n"
+            f"# SJABLONEN.md\n{lees('SJABLONEN.md')}\n\n# AFFILIATE.md\n{lees('AFFILIATE.md')}")
+
+
+def schrijven(o, bronnen):
+    system = ("Je bent de schrijver van de redactie. Volg de werkwijze hieronder, stap 2, 3 en de harde regels. "
+              "Je doet geen eigen onderzoek: gebruik alleen de bronnen die je krijgt, en zet in het blok "
+              "Bronnen alleen adressen uit die lijst. De foto en de controle regelt een ander; geef alleen een "
+              "Engelse zoekterm voor de foto. Antwoord met de tool artikel_opslaan.\n\n" + regels_tekst())
+    t = (f"Schrijf het artikel.\nSlug: {o['slug']}\nWerktitel: {o['titel']}\nCategorie: {o['categorie']}\n"
+         f"Zoekwoorden: {o['zoekwoorden']}\n")
+    if o.get("aanwijzing"):
+        t += f"Aanwijzing: {o['aanwijzing']}\n"
+    if o.get("oude_tekst"):
+        t += ("\nDit is een herziening van een oud artikel dat al bij Google bekend is. Houd het onderwerp en "
+              "wat goed was, maar alles moet nu op de bronnen steunen.\nOude tekst:\n" + o["oude_tekst"][:12000] + "\n")
+    t += f"\nBestaande artikelen om naar te linken:\n{bestaande_artikelen()}\n\nBRONNEN\n{bronnenblok(bronnen)}"
+    r = vraag(CFG["model_schrijven"], system, [{"role": "user", "content": t}],
+              tools=[ARTIKEL_TOOL], tool_choice={"type": "tool", "name": "artikel_opslaan"},
+              max_tokens=12000, naam="schrijven")
+    return tool_invoer(r, "artikel_opslaan")
+
+
+def controleren(a, bronnen):
+    system = lees("tools/robot/controle.md") + "\n\n" + regels_tekst()
+    t = (f"TITEL: {a['titel']}\nSAMENVATTING: {a['samenvatting']}\n\nINHOUD:\n{a['inhoud']}\n\n"
+         f"BRONNEN (vandaag opgehaald)\n{bronnenblok(bronnen)}")
+    r = vraag(CFG["model_controle"], system, [{"role": "user", "content": t}],
+              tools=[CONTROLE_TOOL], tool_choice={"type": "tool", "name": "controle_opslaan"},
+              max_tokens=12000, naam="controle")
+    return tool_invoer(r, "controle_opslaan")
+
+
+def herstellen(a, fout):
+    system = ("Je herstelt een artikel zodat het door de technische keuring komt. Verander alleen wat nodig is "
+              "voor de foutmelding; voeg geen nieuwe feiten toe. Antwoord met de tool artikel_opslaan.\n\n"
+              + lees("SJABLONEN.md"))
+    t = f"Foutmelding: {fout}\n\nTITEL: {a['titel']}\nSAMENVATTING: {a['samenvatting']}\n\nINHOUD:\n{a['inhoud']}"
+    r = vraag(CFG["model_schrijven"], system, [{"role": "user", "content": t}],
+              tools=[ARTIKEL_TOOL], tool_choice={"type": "tool", "name": "artikel_opslaan"},
+              max_tokens=12000, naam="herstellen")
+    n = tool_invoer(r, "artikel_opslaan")
+    n["foto_zoekterm"] = a.get("foto_zoekterm", "")
+    return n
+
+
+# ---------- eigen controles ----------
+
+def externe_links(inhoud):
+    return re.findall(r'href="(https?://[^"]+)"', inhoud)
+
+
+def links_in_orde(inhoud, bronnen):
+    """Elke externe link moet een opgehaalde bron, de eigen site of een regel uit AFFILIATE.md zijn."""
+    bron_urls = {b["url"].rstrip("/") for b in bronnen}
+    aff = lees("AFFILIATE.md")
+    fout = []
+    for u in externe_links(inhoud):
+        if u.startswith(CFG["site"]) or u.rstrip("/") in bron_urls or (u in aff and "http" in aff):
+            continue
+        fout.append(u)
+    return fout
+
+
+def bronnen_uit_artikel(inhoud):
+    deel = inhoud.split('class="wp-block-group ev-bronnen"', 1)
+    return list(dict.fromkeys(externe_links(deel[1]))) if len(deel) == 2 else []
+
+
+# ---------- foto ----------
+
+def foto(zoekterm, slug):
+    k = os.environ.get("PEXELS_API_KEY")
+    if not (k and CFG.get("foto_zoeken") and zoekterm):
+        return None, None
+    gebruikt = set()
+    for p in (ROOT / "artikelen").glob("*.json"):
+        gebruikt.add(json.loads(p.read_text(encoding="utf-8")).get("beeld", "").split("?")[0])
+    try:
+        r = requests.get("https://api.pexels.com/v1/search", headers={"Authorization": k}, timeout=20,
+                         params={"query": zoekterm, "orientation": "landscape", "per_page": 15})
+        for f in r.json().get("photos", []):
+            url = f["src"].get("large2x") or f["src"]["large"]
+            if url.split("?")[0] in gebruikt:
+                continue
+            if not re.fullmatch(r"https://images\.pexels\.com/photos/[0-9]+/[A-Za-z0-9_-]+\.(jpe?g|png)"
+                                r"(\?[A-Za-z0-9=&%._-]*)?", url):
+                continue
+            alt = f.get("alt") or zoekterm
+            r2 = vraag(CFG["model_klein"], "Vertaal naar natuurlijk Nederlands, 10 tot 140 tekens, zonder namen. "
+                       "Geef alleen de vertaling.", [{"role": "user", "content": alt}], max_tokens=200, naam="foto")
+            alt_nl = "".join(b.text for b in r2.content if b.type == "text").strip().strip('"')[:140]
+            if len(alt_nl) < 10:
+                alt_nl = "Ouder met kind thuis"
+            return url, alt_nl
+    except Exception as e:
+        log(f"foto zoeken mislukt ({e.__class__.__name__}); artikel krijgt de standaardillustratie")
+    return None, None
+
+
+# ---------- opslaan en pushen ----------
+
+def keuring(o, a, status, beeld, alt, bijwerken):
+    with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
+        f.write(a["inhoud"])
+    cmd = [sys.executable, str(ROOT / "tools/nieuw_artikel.py"), "--slug", o["slug"], "--titel", a["titel"].strip(),
+           "--categorie", o["categorie"], "--samenvatting", a["samenvatting"].strip(), "--inhoud", f.name,
+           "--status", status]
+    if beeld:
+        cmd += ["--beeld", beeld, "--beeld-alt", alt]
+    if bijwerken:
+        cmd.append("--bijwerken")
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    os.unlink(f.name)
+    return r.returncode == 0, (r.stdout + r.stderr).strip()
+
+
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+
+
+def pushen(o, titel, extra=()):
+    git("add", f"artikelen/{o['slug']}.json", "index.json", *extra)
+    r = git("commit", "-m", f"Artikel: {titel}")
+    if r.returncode:
+        log("niets te committen")
+        return True
+    for _ in range(2):
+        git("pull", "--rebase", "-q", "origin", "main")
+        if git("push", "-q", "origin", "main").returncode == 0:
+            return True
+        time.sleep(10)
+    return False
+
+
+def kosten():
+    t_in = sum(v[2] for v in verbruik)
+    t_cache = sum(v[3] for v in verbruik)
+    t_uit = sum(v[4] for v in verbruik)
+    return f"{len(verbruik)} aanroepen, {t_in} in (+{t_cache} uit cache), {t_uit} uit"
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("soort", choices=["nieuw", "herzien"])
+    p.add_argument("--slug")
+    p.add_argument("--proef", action="store_true", help="niet committen of pushen")
+    a = p.parse_args()
+
+    if not a.proef:
+        git("pull", "--rebase", "-q", "origin", "main")
+    o = kies(a.soort, a.slug)
+    if not o:
+        log("niets meer te doen")
+        return
+    log(f"{a.soort}: {o['slug']}")
+
+    if o.get("concept"):
+        c = o["concept"]
+        art = {"titel": c["titel"], "samenvatting": c["samenvatting"], "inhoud": c["inhoud"],
+               "foto_zoekterm": ""}
+        urls = bronnen_uit_artikel(c["inhoud"])
+        log(f"bestaand concept, {len(urls)} bronnen opnieuw ophalen")
+        bronnen = [b for b in (ophalen(u) for u in urls) if b]
+    else:
+        urls = bronnen_zoeken(o)
+        log(f"{len(urls)} bronnen gevonden")
+        bronnen = [b for b in (ophalen(u) for u in urls) if b]
+        log(f"{len(bronnen)} bronnen opgehaald")
+        if len(bronnen) < 4:
+            return mislukt(o, a, f"te weinig bronnen ({len(bronnen)})")
+        art = schrijven(o, bronnen)
+        log(f"geschreven: {art['titel']}")
+
+    if len(bronnen) < 4:
+        return mislukt(o, a, f"te weinig bronnen op te halen ({len(bronnen)})")
+
+    c = controleren(art, bronnen)
+    log(f"controle: {c['oordeel']}")
+    if c["oordeel"] == "GOEDGEKEURD_NA_VERBETERING" and c.get("inhoud"):
+        art.update({k: c[k] for k in ("titel", "samenvatting", "inhoud") if c.get(k)})
+    status = "draft" if c["oordeel"] == "AFGEKEURD" else "publish"
+
+    vreemd = links_in_orde(art["inhoud"], bronnen)
+    if vreemd:
+        log(f"links die geen bron zijn: {vreemd}")
+        status = "draft"
+
+    beeld, alt = foto(art.get("foto_zoekterm") or o["titel"], o["slug"]) if status == "publish" else (None, None)
+    ok, uit = keuring(o, art, status, beeld, alt, bestaat(o["slug"]))
+    if not ok:
+        log(f"keuring: {uit}")
+        art = herstellen(art, uit)
+        ok, uit = keuring(o, art, status, beeld, alt, bestaat(o["slug"]))
+    log(uit)
+    if not ok:
+        return mislukt(o, a, "keuring niet gehaald: " + uit)
+
+    logregel = (f"{DATUM} | {o['slug']} | {status} | {c['oordeel']} | {len(bronnen)} bronnen | {kosten()}\n"
+                f"  {c['verslag'].strip()}\n")
+    (ROOT / "tools/robot/logboek.txt").open("a", encoding="utf-8").write(logregel)
+    extra = ["tools/robot/logboek.txt"]
+    if o.get("concept"):
+        git("rm", "-q", f"concepten/{o['slug']}.json")
+    if a.proef:
+        kopie = pathlib.Path.home() / "artikelrobot" / "proef"
+        kopie.mkdir(parents=True, exist_ok=True)
+        (kopie / f"{o['slug']}.json").write_text(
+            (ROOT / "artikelen" / f"{o['slug']}.json").read_text(encoding="utf-8"), encoding="utf-8")
+        git("reset", "-q", "--hard", "HEAD")
+        git("clean", "-fdq", "artikelen")
+        log(f"proef: niet gepusht, kopie in {kopie}/{o['slug']}.json")
+    elif not pushen(o, art["titel"], extra):
+        raise SystemExit("pushen lukte niet")
+    log(f"klaar: {CFG['site']}/{o['slug']}/ ({status}) | {kosten()}")
+    log(f"verslag controle: {c['verslag']}")
+
+
+def mislukt(o, a, reden):
+    s = staat()
+    s[sleutel(o["slug"])] = s.get(sleutel(o["slug"]), 0) + 1
+    staat_opslaan(s)
+    log(f"MISLUKT {o['slug']}: {reden} | {kosten()}")
+    sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
