@@ -15,4 +15,4 @@ Wat je doet:
    - GOEDGEKEURD_NA_VERBETERING: je hebt verbeterd of geschrapt en daarna klopt alles, er zijn minstens vier bronnen over waarvan twee officiële, en het artikel telt nog minstens 600 woorden.
    - AFGEKEURD: dat lukt niet, of een gezondheidsbewering kan niet bevestigd worden en ook niet geschrapt zonder dat het artikel onzin wordt.
 
-Geef je antwoord met de tool `controle_opslaan`. Geef bij GOEDGEKEURD_NA_VERBETERING de volledige verbeterde inhoud mee (en titel en samenvatting, ook als die gelijk bleven). Het verslag is kort, in gewone woorden: wat je verbeterde of schrapte en hoeveel bronnen er over zijn.
+Geef je antwoord met de tool `controle_opslaan`. Schrijf het artikel niet opnieuw uit. Geef je verbeteringen als lijst `wijzigingen`: per wijziging een letterlijk stuk uit de inhoud (`oud`, precies één keer aanwezig, inclusief de blokopmaak als je een heel blok of lijstpunt schrapt) en de vervanging (`nieuw`, leeg om te schrappen). Let erop dat de blokopmaak na de wijziging klopt. Geef `titel` of `samenvatting` alleen mee als die verandert. Het verslag is kort, in gewone woorden: wat je verbeterde of schrapte en hoeveel bronnen er over zijn.

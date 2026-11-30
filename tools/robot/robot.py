@@ -119,7 +119,8 @@ def vraag(model, system, berichten, tools=None, tool_choice=None, max_tokens=800
                 kw["tools"] = tools
             if tool_choice:
                 kw["tool_choice"] = tool_choice
-            r = client.messages.create(**kw)
+            with client.messages.stream(**kw) as st:
+                r = st.get_final_message()
             u = r.usage
             verbruik.append((naam, model, u.input_tokens, getattr(u, "cache_read_input_tokens", 0) or 0,
                              u.output_tokens))
@@ -137,7 +138,7 @@ def tool_invoer(r, naam):
     return None
 
 
-def vraag_tool(model, system, tekst, tool, naam, max_tokens=12000):
+def vraag_tool(model, system, tekst, tool, naam, max_tokens=32000):
     """Vraag een antwoord via een tool. Sommige modellen staan geen verplichte tool toe,
     dus we vragen het en dringen zo nodig één keer aan."""
     berichten = [{"role": "user", "content": tekst + f"\n\nGeef je antwoord met de tool {tool['name']}."}]
@@ -239,14 +240,31 @@ ARTIKEL_TOOL = {
 
 CONTROLE_TOOL = {
     "name": "controle_opslaan",
-    "description": "Sla het oordeel van de controle op.",
-    "input_schema": {"type": "object", "required": ["oordeel", "verslag"],
+    "description": "Sla het oordeel van de controle op, met de wijzigingen als zoek-en-vervang.",
+    "input_schema": {"type": "object", "required": ["oordeel", "verslag", "wijzigingen"],
                      "properties": {
                          "oordeel": {"type": "string",
                                      "enum": ["GOEDGEKEURD", "GOEDGEKEURD_NA_VERBETERING", "AFGEKEURD"]},
                          "verslag": {"type": "string"},
-                         "titel": {"type": "string"}, "samenvatting": {"type": "string"},
-                         "inhoud": {"type": "string"}}}}
+                         "titel": {"type": "string", "description": "alleen als de titel verandert"},
+                         "samenvatting": {"type": "string", "description": "alleen als de samenvatting verandert"},
+                         "wijzigingen": {"type": "array", "items": {
+                             "type": "object", "required": ["oud", "nieuw"],
+                             "properties": {
+                                 "oud": {"type": "string",
+                                         "description": "letterlijk stuk uit de inhoud, precies één keer aanwezig"},
+                                 "nieuw": {"type": "string", "description": "vervanging; leeg = schrappen"}}}}}}}
+
+
+def wijzigingen_toepassen(inhoud, wijzigingen):
+    mis = []
+    for w in wijzigingen or []:
+        oud = w.get("oud", "")
+        if oud and inhoud.count(oud) == 1:
+            inhoud = inhoud.replace(oud, w.get("nieuw", ""))
+        else:
+            mis.append(oud[:80])
+    return inhoud, mis
 
 
 def regels_tekst():
@@ -420,9 +438,14 @@ def main():
 
     c = controleren(art, bronnen)
     log(f"controle: {c['oordeel']}")
-    if c["oordeel"] == "GOEDGEKEURD_NA_VERBETERING" and c.get("inhoud"):
-        art.update({k: c[k] for k in ("titel", "samenvatting", "inhoud") if c.get(k)})
     status = "draft" if c["oordeel"] == "AFGEKEURD" else "publish"
+    if c["oordeel"] == "GOEDGEKEURD_NA_VERBETERING":
+        art.update({k: c[k] for k in ("titel", "samenvatting") if c.get(k)})
+        art["inhoud"], mis = wijzigingen_toepassen(art["inhoud"], c.get("wijzigingen"))
+        log(f"{len(c.get('wijzigingen') or []) - len(mis)} wijzigingen verwerkt")
+        if mis:
+            log(f"wijzigingen niet te plaatsen, artikel blijft concept: {mis}")
+            status = "draft"
 
     vreemd = links_in_orde(art["inhoud"], bronnen)
     if vreemd:
