@@ -84,3 +84,14 @@ Lukt pushen niet: probeer het één keer opnieuw, los het niet op een andere man
 ## Stap 6: eindbericht
 
 Sluit af met een kort bericht in het Nederlands voor de eigenaar: titel en adres van het artikel, of het gepubliceerd wordt of als concept klaarstaat (en waarom), het aantal bronnen, en wat de controleur heeft geschrapt of verbeterd.
+
+## Een oud artikel herzien (alleen als de opdracht daarom vraagt)
+
+Krijg je de opdracht om een oud artikel te herzien, dan vervangt dit stap 1. De rest van de werkwijze blijft gelden.
+
+1. Kies uit `HERZIEN.md` het eerste artikel waarvan `artikelen/<slug>.json` nog niet bestaat. Is de lijst af: schrijf niets, meld dat alle oude artikelen herzien zijn en stop.
+2. Haal de huidige tekst op van `https://proudkids.nl/<slug>/` en lees de aanwijzing in `HERZIEN.md`.
+3. Schrijf het artikel opnieuw volgens stap 2 tot en met 4: met bronnen, in de opbouw van `SJABLONEN.md`, gericht op de zoekwoorden uit `HERZIEN.md`. Wat in de oude tekst klopt met de bronnen en nuttig is, mag in eigen woorden blijven. Wat je niet bij een bron terugvindt, gaat eruit. De oude winkellinks en "onze favoriet" gaan eruit; alleen links uit `AFFILIATE.md` mogen terugkomen.
+4. De slug en de categorie blijven precies zoals in `HERZIEN.md`. De titel mag beter, maar het belangrijkste zoekwoord blijft erin staan.
+5. Zet het klaar met `tools/nieuw_artikel.py` zoals in stap 5 (zonder `--bijwerken`: het bestand bestaat nog niet). De site vervangt dan de oude tekst. Haalt het artikel de controle niet, dan zet je het niet klaar: de oude tekst blijft staan en je meldt waarom.
+6. Het commitbericht is `Herzien: <titel>`.

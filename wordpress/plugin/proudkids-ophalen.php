@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Proudkids – artikelen ophalen
  * Description: Houdt de beheerder buiten beeld (geen auteurspagina, geen gebruikerslijst) en haalt nieuwe artikelen op uit de GitHub-map mdl86/proudkids-artikelen en plaatst ze. Leest alleen uit die ene map en laat alleen artikeltekst door.
- * Version: 1.0.0
+ * Version: 1.1.0
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -94,9 +94,10 @@ function ev_ophalen_uitvoeren() {
 		$versie   = isset( $regel['versie'] ) ? (int) $regel['versie'] : 1;
 		$bestaand = ev_ophalen_bestaand( $slug );
 		if ( $bestaand ) {
-			// Alleen artikelen die deze plugin zelf heeft geplaatst, worden bijgewerkt. Wat in de prullenbak ligt, blijft daar.
+			// Alleen artikelen die deze plugin zelf heeft geplaatst en de artikelen die van de oude site zijn overgenomen, worden bijgewerkt. Wat in de prullenbak ligt, blijft daar.
 			$huidige = (int) get_post_meta( $bestaand->ID, '_ev_versie', true );
-			if ( 'trash' === $bestaand->post_status || ! $huidige || $versie <= $huidige ) {
+			$van_oud = (bool) get_post_meta( $bestaand->ID, '_ev_oud_pad', true );
+			if ( 'trash' === $bestaand->post_status || ( ! $huidige && ! $van_oud ) || $versie <= $huidige ) {
 				continue;
 			}
 		}
