@@ -296,9 +296,9 @@ def schrijven(o, bronnen):
     return vraag_tool(CFG["model_schrijven"], system, t, ARTIKEL_TOOL, "schrijven")
 
 
-def controleren(a, bronnen):
+def controleren(a, bronnen, extra=""):
     system = lees("tools/robot/controle.md") + "\n\n" + regels_tekst()
-    t = (f"TITEL: {a['titel']}\nSAMENVATTING: {a['samenvatting']}\n\nINHOUD:\n{a['inhoud']}\n\n"
+    t = (extra + "\n\n" if extra else "") + (f"TITEL: {a['titel']}\nSAMENVATTING: {a['samenvatting']}\n\nINHOUD:\n{a['inhoud']}\n\n"
          f"BRONNEN (vandaag opgehaald)\n{bronnenblok(bronnen)}")
     return vraag_tool(CFG["model_controle"], system, t, CONTROLE_TOOL, "controle")
 
@@ -411,13 +411,15 @@ def kosten():
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("soort", choices=["nieuw", "herzien"])
+    p.add_argument("soort", choices=["nieuw", "herzien", "bijwerken"])
     p.add_argument("--slug")
     p.add_argument("--proef", action="store_true", help="niet committen of pushen")
     a = p.parse_args()
 
     if not a.proef:
         git("pull", "--rebase", "-q", "origin", "main")
+    if a.soort == "bijwerken":
+        return bijwerken(a)
     o = kies(a.soort, a.slug)
     if not o:
         log("niets meer te doen")
@@ -482,11 +484,105 @@ def main():
         (kopie / f"{o['slug']}.json").write_text(
             (ROOT / "artikelen" / f"{o['slug']}.json").read_text(encoding="utf-8"), encoding="utf-8")
         git("reset", "-q", "--hard", "HEAD")
-        git("clean", "-fdq", "artikelen")
+        git("clean", "-fdq", "artikelen", "tools/robot/logboek.txt")
         log(f"proef: niet gepusht, kopie in {kopie}/{o['slug']}.json")
     elif not pushen(o, art["titel"], extra):
         raise SystemExit("pushen lukte niet")
     log(f"klaar: {CFG['site']}/{o['slug']}/ ({status}) | {kosten()}")
+    log(f"verslag controle: {c['verslag']}")
+
+
+BIJWERK_OPDRACHT = (
+    "Dit is een periodieke bijwerking van een artikel dat al online staat. De bronnen zijn vandaag opnieuw "
+    "opgehaald. Controleer of alles nog klopt met wat de bronnen nu zeggen: bedragen, percentages, data, "
+    "regels, prijzen en jaartallen. Pas aan wat veranderd is en schrap wat niet meer te onderbouwen is. "
+    "Verwijder bronnen die niet meer opgehaald konden worden uit de lijst, en zet nieuwe bronnen uit de lijst "
+    "hieronder erbij als je ze gebruikt. Verander verder niets aan de tekst. Is alles nog juist, geef dan "
+    "GOEDGEKEURD zonder wijzigingen. AFGEKEURD betekent hier: het artikel klopt niet meer en kan niet met "
+    "kleine wijzigingen worden gerepareerd.")
+
+
+def laatst_bekeken(pad):
+    datum = git("log", "-1", "--format=%cs", "--", str(pad.relative_to(ROOT))).stdout.strip() or "2000-01-01"
+    try:
+        gecontroleerd = json.loads(pad.read_text(encoding="utf-8")).get("gecontroleerd", "")
+    except Exception:
+        gecontroleerd = ""
+    return max(datum, gecontroleerd)
+
+
+def bijwerken(a):
+    grens = (VANDAAG - datetime.timedelta(days=CFG.get("bijwerken_na_dagen", 90))).isoformat()
+    s = staat()
+    kandidaten = []
+    for pad in (ROOT / "artikelen").glob("*.json"):
+        d = json.loads(pad.read_text(encoding="utf-8"))
+        if d.get("status") != "publish" or s.get(sleutel("bijwerken:" + d["slug"]), 0) >= 2:
+            continue
+        if a.slug and d["slug"] != a.slug:
+            continue
+        datum = laatst_bekeken(pad)
+        if a.slug or datum <= grens:
+            kandidaten.append((datum, pad, d))
+    if not kandidaten:
+        log("niets bij te werken")
+        return
+    datum, pad, d = sorted(kandidaten, key=lambda k: k[0])[0]
+    o = {"slug": d["slug"], "titel": d["titel"], "categorie": d["categorie"], "zoekwoorden": d["titel"],
+         "aanwijzing": "Zoek de actuele stand van zaken."}
+    log(f"bijwerken: {o['slug']} (laatst bekeken {datum})")
+
+    urls = bronnen_uit_artikel(d["inhoud"])
+    bronnen = [b for b in (ophalen(u) for u in urls) if b]
+    log(f"{len(bronnen)} van {len(urls)} bronnen opnieuw opgehaald")
+    if len(bronnen) < 4:
+        extra_urls = [u for u in bronnen_zoeken(o) if u not in urls]
+        bronnen += [b for b in (ophalen(u) for u in extra_urls) if b]
+        log(f"aangevuld tot {len(bronnen)} bronnen")
+    if len(bronnen) < 4:
+        o["slug"] = "bijwerken:" + o["slug"]
+        return mislukt(o, a, f"te weinig bronnen ({len(bronnen)}); artikel blijft zoals het is")
+
+    art = {"titel": d["titel"], "samenvatting": d["samenvatting"], "inhoud": d["inhoud"]}
+    c = controleren(art, bronnen, BIJWERK_OPDRACHT)
+    log(f"controle: {c['oordeel']}")
+    if c["oordeel"] == "AFGEKEURD":
+        o["slug"] = "bijwerken:" + o["slug"]
+        return mislukt(o, a, "artikel klopt niet meer, blijft voorlopig online; verslag: " + c["verslag"])
+
+    wijzigingen = c.get("wijzigingen") or []
+    if c["oordeel"] == "GOEDGEKEURD" or not wijzigingen:
+        d["gecontroleerd"] = VANDAAG.isoformat()
+        pad.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        log("alles klopt nog; alleen de controledatum bijgewerkt")
+        titel = d["titel"]
+    else:
+        art.update({k: c[k] for k in ("titel", "samenvatting") if c.get(k)})
+        art["inhoud"], mis = wijzigingen_toepassen(art["inhoud"], wijzigingen)
+        if mis:
+            o["slug"] = "bijwerken:" + o["slug"]
+            return mislukt(o, a, f"wijzigingen niet te plaatsen: {mis}")
+        vreemd = links_in_orde(art["inhoud"], bronnen)
+        if vreemd:
+            o["slug"] = "bijwerken:" + o["slug"]
+            return mislukt(o, a, f"links die geen bron zijn: {vreemd}")
+        ok, uit = keuring(o, art, "publish", d.get("beeld"), d.get("beeld_alt"), True)
+        log(uit)
+        if not ok:
+            o["slug"] = "bijwerken:" + o["slug"]
+            return mislukt(o, a, "keuring niet gehaald: " + uit)
+        titel = art["titel"]
+
+    (ROOT / "tools/robot/logboek.txt").open("a", encoding="utf-8").write(
+        f"{DATUM} | {d['slug']} | bijgewerkt | {c['oordeel']} | {len(bronnen)} bronnen | {kosten()}\n"
+        f"  {c['verslag'].strip()}\n")
+    if a.proef:
+        git("reset", "-q", "--hard", "HEAD")
+        git("clean", "-fq", "tools/robot/logboek.txt")
+        log("proef: niet gepusht")
+    elif not pushen(o, "bijgewerkt: " + titel, ["tools/robot/logboek.txt"]):
+        raise SystemExit("pushen lukte niet")
+    log(f"klaar: {CFG['site']}/{d['slug']}/ | {kosten()}")
     log(f"verslag controle: {c['verslag']}")
 
 
