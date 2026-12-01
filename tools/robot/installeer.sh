@@ -54,11 +54,12 @@ EOS
 chmod +x draai.sh
 
 # Planning (servertijd UTC): ma/wo/vr een nieuw artikel, di/do/za/zo een herziening.
-( crontab -l 2>/dev/null | grep -v artikelrobot
+( crontab -l 2>/dev/null | grep -v artikelrobot || true
   echo "7 11 * * 1,3,5 $MAP/draai.sh proudkids nieuw >/dev/null 2>&1 # artikelrobot"
   echo "37 11 * * 0,2,4,6 $MAP/draai.sh proudkids herzien >/dev/null 2>&1 # artikelrobot"
   echo "22 11 * * 1,3,5 $MAP/draai.sh energieverstand nieuw >/dev/null 2>&1 # artikelrobot"
 ) | crontab -
 
 echo
-echo "Klaar. Proef zonder publiceren:  ~/artikelrobot/draai.sh proudkids herzien --proef"
+echo "Planning:"; crontab -l | grep artikelrobot
+echo "Klaar."
