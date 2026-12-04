@@ -39,6 +39,14 @@ Regels voor de inhoud: `REDACTIE.md`, `SJABLONEN.md`. Toegestane affiliatelinks:
 - Nog helemaal te herzien: 5x-verantwoorde-traktaties, de-10-leukste-gratis-uitjes-met-kinderen-in-nederland, de-leukste-babykamertrends-van-2025, tijd-voor-zindelijkheid.
 - Nieuw: kinderopvangtoeslag-2027 (2 dec), aanvullend-geboorteverlof (4 dec).
 
+## Geld
+
+- Nog geen inkomsten. `AFFILIATE.md` is leeg, dus er staan geen affiliatelinks in artikelen.
+- Affiliate (Daisycon, eventueel Awin of Impact) aanvragen bij ongeveer tien artikelen. Goedgekeurde links gaan in `AFFILIATE.md`.
+- In de oude JouwWeb-artikelen stonden winkellinks van de vorige eigenaren (bol.com, Etos en andere) zonder affiliatecode. Bij het herzien verdwijnen die, omdat ze niet in `AFFILIATE.md` staan.
+- AdSense: later, net als bij energieverstand. Dan is een door Google gecertificeerde cookiemelding nodig (bij Complianz een betaald pakket).
+- Kosten: de robot gebruikt de Claude-API met de eigen sleutel van deze site. Ruwweg een paar tientallen centen per nieuw artikel en minder per herziening; precies te zien in console.anthropic.com. Hosting via het Starter-pakket van mijn.host.
+
 ## Open
 
 - Foto's bij nieuwe artikelen: Pexels geeft geen nieuwe API-sleutels uit, dus nieuwe artikelen krijgen de standaardillustratie. Mogelijk alternatief: Pixabay (vergt een aanpassing van plugin en robot).
