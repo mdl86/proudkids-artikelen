@@ -1,7 +1,7 @@
 /*
 Theme Name: Proudkids
 Description: Snel, toegankelijk thema voor proudkids.nl. Uitleg en inspiratie voor ouders, van zwangerschap tot schoolkind.
-Version: 1.0.5
+Version: 1.0.6
 Requires at least: 6.4
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -259,3 +259,6 @@ p{margin:0}
 
 .ev-zij .ev-advertentie{margin:0 !important}
 .ev-inhoud .ev-advertentie img{border-radius:12px}
+@keyframes ev-aandacht{0%{box-shadow:0 0 0 0 var(--ev-accent)}40%{box-shadow:0 0 0 8px var(--ev-accent)}100%{box-shadow:0 0 0 0 transparent}}
+.ev-keuze--aandacht{animation:ev-aandacht 1.6s ease-out 1}
+#keuzehulp{scroll-margin-top:90px}

@@ -36,4 +36,24 @@
 			});
 		});
 	});
+
+	// Knoppen naar de keuzehulp: erheen scrollen en de keuzehulp laten oplichten (op een groot scherm staat hij al in beeld).
+	function keuzehulp(e) {
+		var doel = document.getElementById('keuzehulp');
+		if (!doel) { return; }
+		if (e) { e.preventDefault(); }
+		var rustig = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		doel.scrollIntoView({ behavior: rustig ? 'auto' : 'smooth', block: 'center' });
+		doel.classList.remove('ev-keuze--aandacht');
+		void doel.offsetWidth;
+		doel.classList.add('ev-keuze--aandacht');
+		var eerste = doel.querySelector('a');
+		if (eerste) { setTimeout(function () { eerste.focus({ preventScroll: true }); }, rustig ? 0 : 450); }
+	}
+	document.querySelectorAll('a[href$="#keuzehulp"]').forEach(function (a) {
+		a.addEventListener('click', function (e) {
+			if (document.getElementById('keuzehulp')) { keuzehulp(e); }
+		});
+	});
+	if (location.hash === '#keuzehulp') { setTimeout(keuzehulp, 300); }
 })();
