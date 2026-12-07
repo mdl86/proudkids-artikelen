@@ -9,7 +9,7 @@ Laatst bijgewerkt: 7 december 2026.
 - Adres: https://proudkids.nl. Nederlandstalige informatiesite voor ouders: zwangerschap, baby, peuter, kleuter, schoolkids. Ondertitel "Informatie over kinderen".
 - Hosting en domein: mijn.host, Starter-pakket (gedeeld met zwolsblond.nl en energieverstand.nl; daarmee is het pakket vol). Nameservers van mijn.host, https via Let's Encrypt.
 - WordPress, sitetaal Nederlands, tijdzone Amsterdam, adressen in de vorm `/titel/`.
-- Thema: Proudkids 1.0.0 (bron in `wordpress/thema/`).
+- Thema: Proudkids 1.0.1 (bron in `wordpress/thema/`), live sinds 7 december 2026. Verschil met 1.0.0: de Daisycon-banner op de homepage (zie Geld).
 - Plugins: Proudkids – artikelen ophalen 1.2.0 (bron in `wordpress/plugin/`, accepteert alleen foto's van images.pexels.com), LiteSpeed Cache, Site Kit by Google, Complianz (cookiemelding), WP Consent API, Imunify Security.
 - Contact op de site: info@proudkids.nl. Geen naam, bedrijfsnaam, adres of KVK-nummer op de site: uitdrukkelijke wens van de eigenaar. In Complianz staat als eigenaar alleen "Proudkids" en als adres alleen "Nederland".
 - Medische disclaimer in de footer en de pagina "Geen medisch advies".
@@ -72,13 +72,15 @@ Foto's: nieuwe artikelen krijgen de standaardillustratie (zie Open).
 ## Geld
 
 - Nog geen inkomsten. `AFFILIATE.md` is leeg, dus er staan geen affiliatelinks in artikelen.
+- Daisycon-banner (campagne si=16616, link li=1810680, media wi=420918) op de homepage, onder de vinkjes bovenaan, met het woord "Advertentie" erboven. Live sinds 7 december 2026. Staat vast in `wordpress/thema/front-page.php`; wijzigen gaat via een nieuwe themaversie. In december toont hij een kerstactie (bundelkorting, "de hele maand december").
 - Affiliate (Daisycon, eventueel Awin of Impact) aanvragen bij ongeveer tien artikelen. Goedgekeurde links gaan in `AFFILIATE.md`.
 - AdSense: later, net als bij energieverstand. Dan is een door Google gecertificeerde cookiemelding nodig (bij Complianz een betaald pakket).
 - Kosten: de Claude-API, ruwweg een paar tientallen centen per nieuw artikel en minder per herziening. Deze site gebruikt de algemene sleutel; energieverstand heeft een eigen sleutel, dus de kosten van proudkids zijn in console.anthropic.com te zien als wat op de algemene sleutel staat. Hosting valt onder het Starter-pakket van mijn.host.
 
 ## Open
 
-- Affiliate aanvragen: er staan nu tien artikelen met bronnen, dus de drempel is bereikt.
+- Affiliate: Daisycon is in gebruik (banner op de homepage). Links voor in artikelen pas in `AFFILIATE.md` zetten als duidelijk is welke campagnes goedgekeurd zijn.
+- Begin januari nakijken of de banner na de decemberactie nog klopt.
 - Foto's bij nieuwe artikelen: Pexels geeft geen nieuwe API-sleutels uit, dus nieuwe artikelen krijgen de standaardillustratie. Mogelijk alternatief: Pixabay (vergt een aanpassing van plugin en robot).
 - Sitemap in Search Console nakijken (werd hij na de verhuizing gelezen?).
 - Oude TXT-record `google-site-verification=WxUCeujLx…` in de DNS mag weg (hoorde bij een ander Google-account).
@@ -96,6 +98,8 @@ Foto's: nieuwe artikelen krijgen de standaardillustratie (zie Open).
 - De code van de robot is gelijk aan die in `mdl86/energieverstand-artikelen`; wijzig hem in beide mappen.
 
 ## Onbekend
+
+- Welke adverteerder achter de Daisycon-banner zit (campagne 16616) en wat hij oplevert; te zien in Daisycon.
 
 - Of mail aan info@proudkids.nl en mail@proudkids.nl goed aankomt bij mijn.host.
 - Of Google de sitemap inmiddels heeft gelezen.
