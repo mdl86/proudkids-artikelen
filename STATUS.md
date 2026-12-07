@@ -2,15 +2,15 @@
 
 Lees dit eerst in elk gesprek over deze site. Werk het bij aan het eind van een gesprek waarin iets is veranderd: zet de datum bovenaan, pas de regels aan die niet meer kloppen, en zet wat je niet zeker weet onder "Onbekend". Geen wachtwoorden, sleutels of persoonsgegevens in dit bestand: de map is openbaar.
 
-Laatst bijgewerkt: 7 december 2026.
+Laatst bijgewerkt: 7 december 2026 (ochtend, na Daisycon-koppeling).
 
 ## De site
 
 - Adres: https://proudkids.nl. Nederlandstalige informatiesite voor ouders: zwangerschap, baby, peuter, kleuter, schoolkids. Ondertitel "Informatie over kinderen".
 - Hosting en domein: mijn.host, Starter-pakket (gedeeld met zwolsblond.nl en energieverstand.nl; daarmee is het pakket vol). Nameservers van mijn.host, https via Let's Encrypt.
 - WordPress, sitetaal Nederlands, tijdzone Amsterdam, adressen in de vorm `/titel/`.
-- Thema: Proudkids 1.0.1 (bron in `wordpress/thema/`), live sinds 7 december 2026. Verschil met 1.0.0: de Daisycon-banner op de homepage (zie Geld).
-- Plugins: Proudkids – artikelen ophalen 1.2.0 (bron in `wordpress/plugin/`, accepteert alleen foto's van images.pexels.com), LiteSpeed Cache, Site Kit by Google, Complianz (cookiemelding), WP Consent API, Imunify Security.
+- Thema: Proudkids 1.0.2 (bron in `wordpress/thema/`), live sinds 7 december 2026. Toont boven het blok "Zo werken wij" een Daisycon-banner die de plugin aanlevert (zie Geld).
+- Plugins: Proudkids – artikelen ophalen 1.3.0 (bron in `wordpress/plugin/`, accepteert alleen foto's van images.pexels.com; haalt sinds 7 december ook `banners.json` op), LiteSpeed Cache, Site Kit by Google, Complianz (cookiemelding), WP Consent API, Imunify Security.
 - Contact op de site: info@proudkids.nl. Geen naam, bedrijfsnaam, adres of KVK-nummer op de site: uitdrukkelijke wens van de eigenaar. In Complianz staat als eigenaar alleen "Proudkids" en als adres alleen "Nederland".
 - Medische disclaimer in de footer en de pagina "Geen medisch advies".
 - Mail van WordPress (zoals een wachtwoordreset) komt bij de eigenaar in de spam terecht.
@@ -72,15 +72,18 @@ Foto's: nieuwe artikelen krijgen de standaardillustratie (zie Open).
 ## Geld
 
 - Nog geen inkomsten. `AFFILIATE.md` is leeg, dus er staan geen affiliatelinks in artikelen.
-- Daisycon-banner (campagne si=16616, link li=1810680, media wi=420918) op de homepage, onder de vinkjes bovenaan, met het woord "Advertentie" erboven. Live sinds 7 december 2026. Staat vast in `wordpress/thema/front-page.php`; wijzigen gaat via een nieuwe themaversie. In december toont hij een kerstactie (bundelkorting, "de hele maand december").
-- Affiliate (Daisycon, eventueel Awin of Impact) aanvragen bij ongeveer tien artikelen. Goedgekeurde links gaan in `AFFILIATE.md`.
+- Daisycon: account met developer-app "Artikelrobot" (aangemaakt 7 december 2026; rechten: statistieken, campagnes, materiaal, product search; redirect `https://login.daisycon.com/oauth/cli`). Media proudkids.nl heeft id 420918.
+- `tools/robot/daisycon.py` draait elke nacht op de server en zet de goedgekeurde campagnes in `AFFILIATE.md` (tussen de daisycon-markeringen) en de brede banners in `banners.json`, en pusht. Zo komen goedgekeurde links vanzelf beschikbaar voor de artikelen, en verdwijnen ze als een campagne stopt.
+- Banner op de homepage: de plugin leest `banners.json` (alleen links van de vorm `https://<host>/c/?…` en beelden van static-dscn.net) en toont één banner per dag, op volle breedte, boven "Zo werken wij", met "Advertentie" erboven. Live sinds 7 december 2026. Tot de eerste nachtelijke run staat in `banners.json` met de hand de banner van campagne 16616 (kerstactie "de hele maand december").
+- Meer adverteerders: in Daisycon aanmelden voor campagnes die bij de site passen (kinderwagens, autostoelen, babykamer, speelgoed). Na goedkeuring komen ze vanzelf in `AFFILIATE.md`. Eventueel later ook Awin of Impact (die links met de hand onder de markeringen).
 - AdSense: later, net als bij energieverstand. Dan is een door Google gecertificeerde cookiemelding nodig (bij Complianz een betaald pakket).
 - Kosten: de Claude-API, ruwweg een paar tientallen centen per nieuw artikel en minder per herziening. Deze site gebruikt de algemene sleutel; energieverstand heeft een eigen sleutel, dus de kosten van proudkids zijn in console.anthropic.com te zien als wat op de algemene sleutel staat. Hosting valt onder het Starter-pakket van mijn.host.
 
 ## Open
 
-- Affiliate: Daisycon is in gebruik (banner op de homepage). Links voor in artikelen pas in `AFFILIATE.md` zetten als duidelijk is welke campagnes goedgekeurd zijn.
-- Begin januari nakijken of de banner na de decemberactie nog klopt.
+- Aanmelden voor meer Daisycon-campagnes die bij de site passen.
+- Begin januari: kijken of de kerstbanner van campagne 16616 is vervangen (gebeurt vanzelf als Daisycon het materiaal aanpast).
+- Daisycon koppelen op de server: de eigenaar draait het installatiescript nog een keer; dat vraagt de Client ID en het secret van de app "Artikelrobot" en een inlog bij Daisycon. Daarna de eerste run nakijken in `~/artikelrobot/logs/daisycon.log` (of `daisycon.py test`).
 - Foto's bij nieuwe artikelen: Pexels geeft geen nieuwe API-sleutels uit, dus nieuwe artikelen krijgen de standaardillustratie. Mogelijk alternatief: Pixabay (vergt een aanpassing van plugin en robot).
 - Sitemap in Search Console nakijken (werd hij na de verhuizing gelezen?).
 - Oude TXT-record `google-site-verification=WxUCeujLx…` in de DNS mag weg (hoorde bij een ander Google-account).
@@ -92,14 +95,16 @@ Foto's: nieuwe artikelen krijgen de standaardillustratie (zie Open).
 
 - Hetzner-server van de eigenaar (naam ubuntu-4gb-fsn1-2; hij logt in met ssh vanaf zijn MacBook, in de terminal van VS Code). Zijn tweede server, iq-ads-agent, is voor ander werk.
 - Map `~/artikelrobot`: één kloon per site (`proudkids/`, `energieverstand/`), deploy key per site (bij GitHub onder Settings > Deploy keys, met schrijfrecht), API-sleutels in `~/artikelrobot/.env`. Deze site gebruikt de algemene `ANTHROPIC_API_KEY`; een eigen sleutel kan als `ANTHROPIC_API_KEY_PROUDKIDS`.
-- Gestart door cron (tijden in UTC, dus in de wintertijd een uur vroeger dan Nederlandse tijd): nieuw ma/wo/vr 11:07, herzien di/do/za/zo 11:37, bijwerken zo 11:52.
+- Gestart door cron (tijden in UTC, dus in de wintertijd een uur vroeger dan Nederlandse tijd): nieuw ma/wo/vr 11:07, herzien di/do/za/zo 11:37, bijwerken zo 11:52, Daisycon elke nacht 4:43.
+- Daisycon: Client ID en secret in `~/artikelrobot/.env` (`DAISYCON_CLIENT_ID`, `DAISYCON_CLIENT_SECRET`), tokens in `~/artikelrobot/daisycon-tokens.json`. Het refresh-token werkt 30 dagen en wordt elke nacht vernieuwd; draait het script langer dan 30 dagen niet, dan opnieuw koppelen met `~/artikelrobot/venv/bin/python ~/artikelrobot/proudkids/tools/robot/daisycon.py koppel`. Log: `~/artikelrobot/logs/daisycon.log`. Het script bedient beide sites.
 - Installeren of de planning bijwerken: `bash <(curl -fsSL https://raw.githubusercontent.com/mdl86/proudkids-artikelen/main/tools/robot/installeer.sh)`; het script laat daarna de planning zien. Het installeert de robot voor beide sites.
 - Met de hand: `~/artikelrobot/draai.sh proudkids <nieuw|herzien|bijwerken>` (met `--proef` om niets te publiceren). Log: `~/artikelrobot/logs/proudkids.log`.
 - De code van de robot is gelijk aan die in `mdl86/energieverstand-artikelen`; wijzig hem in beide mappen.
 
 ## Onbekend
 
-- Welke adverteerder achter de Daisycon-banner zit (campagne 16616) en wat hij oplevert; te zien in Daisycon.
+- Welke adverteerder achter campagne 16616 zit; de eerste nachtelijke run zet de naam in `banners.json` en `AFFILIATE.md`.
+- Of de Daisycon-koppeling werkt zoals verwacht: het script is gebouwd op de documentatie van Daisycon, maar nog niet met echte gegevens gedraaid. Welke statuswaarden Daisycon gebruikt voor goedgekeurde aanmeldingen, staat na de eerste run in het log.
 
 - Of mail aan info@proudkids.nl en mail@proudkids.nl goed aankomt bij mijn.host.
 - Of Google de sitemap inmiddels heeft gelezen.
