@@ -91,6 +91,7 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 
 ## Open
 
+- Later (op verzoek van de eigenaar uitgesteld, 7 december 2026): een nieuwsbrief (ouders blijven jaren doelgroep) en Pinterest (elk nieuw artikel automatisch als pin). AdSense pas bij meer artikelen en bezoekers.
 - Over een paar dagen kijken welke aangevraagde Daisycon-campagnes zijn goedgekeurd (gebeurt vanzelf in de nachtelijke run; staat ook in het weekoverzicht).
 - Begin januari: de kerstbanner (advertentie 1810680) staat vast als voorkeur in `tools/robot/robot.json` (`daisycon_banner_voorkeur`). Na december die regel leegmaken, dan kiest het script de nieuwste brede banner van Mijn Hummeltje.
 - Oude TXT-record `google-site-verification=WxUCeujLx…` in de DNS mag weg (hoorde bij een ander Google-account).
