@@ -304,7 +304,30 @@ def ophalen(api, pid, site_url, landen=("NL", "BE"), voorkeur=()):
     for b in sorted(banners, key=lambda b: (b["advertentie_id"] in voorkeur, b["bijgewerkt"], -abs(b["breedte"] - 960)), reverse=True):
         beste.setdefault(b["programma_id"], b)
     banners = sorted(beste.values(), key=lambda b: b["programma"])
+    m["_feeds"] = productfeeds(api, pid, mid, {p["id"]: p["naam"] for p in programmas})
     return m, programmas, banners
+
+
+def productfeeds(api, pid, mid, namen):
+    """Adressen van de productfeeds van goedgekeurde campagnes (alleen op de server bewaard)."""
+    try:
+        feeds = api.alles(f"/publishers/{pid}/productfeeds.v2/program", media_id=mid,
+                          placeholder_media_id=mid, placeholder_subid="prijzen")
+    except RuntimeError as fout:
+        log(f"productfeeds niet op te halen: {str(fout)[:120]}")
+        return []
+    uit = []
+    for f in feeds:
+        try:
+            prog = int(f.get("program_id") or 0)
+        except (TypeError, ValueError):
+            continue
+        taal = str(f.get("language_code") or "nl").lower()
+        if prog in namen and taal in ("nl", "") and f.get("url"):
+            uit.append({"programma_id": prog, "winkel": namen[prog], "url": netjes(f["url"], mid, "prijzen"),
+                        "producten": f.get("products")})
+    log(f"  {len(uit)} productfeeds")
+    return uit
 
 
 # ---------- bestanden in de site-map ----------
@@ -317,6 +340,173 @@ def affiliate_tekst(oud, programmas):
         voor, rest = oud.split(BEGIN, 1)
         return voor + blok + rest.split(EIND, 1)[1]
     return oud.rstrip("\n") + "\n\n" + blok + "\n"
+
+
+# ---------- prijstabellen uit productfeeds ----------
+
+P_BEGIN, P_EIND = "<!-- prijzen:begin -->", "<!-- prijzen:eind -->"
+MAANDEN = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september",
+           "oktober", "november", "december"]
+
+
+def feed_producten(feed):
+    """Downloadt een feed (hooguit één keer per dag) en geeft een korte lijst producten terug."""
+    import re
+    cache = MAP / "feeds" / f"{feed['programma_id']}.json"
+    cache.parent.mkdir(exist_ok=True)
+    if cache.exists() and time.time() - cache.stat().st_mtime < 20 * 3600:
+        return json.loads(cache.read_text(encoding="utf-8"))
+    url = feed["url"]
+    if "type=" not in url:
+        url += ("&" if "?" in url else "?") + "type=JSON"
+    r = requests.get(url, timeout=300)
+    r.raise_for_status()
+    producten = []
+
+    def veld(d, *namen):
+        for n in namen:
+            for k, v in d.items():
+                if k.lower() == n and v not in (None, "", [], {}):
+                    return v
+        return None
+
+    def verzamel(o):
+        if isinstance(o, dict):
+            info = o.get("product_info") if isinstance(o.get("product_info"), dict) else o
+            titel, link, prijs = veld(info, "title", "name"), veld(info, "link", "url", "deeplink"), veld(info, "price")
+            if titel and link and prijs:
+                try:
+                    bedrag = float(str(prijs).replace(",", "."))
+                except ValueError:
+                    bedrag = 0
+                voorraad = str(veld(info, "in_stock", "stock") or "true").lower()
+                if bedrag > 0 and voorraad not in ("false", "0", "no"):
+                    producten.append({"titel": str(titel)[:120], "link": str(link), "prijs": bedrag,
+                                      "merk": str(veld(info, "brand") or "")[:40]})
+                return
+            for v in o.values():
+                verzamel(v)
+        elif isinstance(o, list):
+            for v in o:
+                verzamel(v)
+
+    try:
+        verzamel(r.json())
+    except ValueError:
+        import xml.etree.ElementTree as ET
+        for el in ET.fromstring(r.content).iter():
+            kids = {c.tag.lower(): (c.text or "").strip() for c in el}
+            if kids.get("title") and kids.get("link") and kids.get("price"):
+                verzamel(kids)
+    cache.write_text(json.dumps(producten, ensure_ascii=False), encoding="utf-8")
+    return producten
+
+
+def prijzen_regels(map_):
+    import re
+    bestand = map_ / "PRIJZEN.md"
+    if not bestand.exists():
+        return []
+    uit = []
+    for r in bestand.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"\s*\d+\.\s+(.*)", r)
+        if m and "|" in m.group(1):
+            d = [x.strip() for x in m.group(1).split("|")]
+            termen = [x.strip().lower() for x in d[1].split(",") if x.strip()]
+            minimum = float(d[2]) if len(d) > 2 and d[2].replace(".", "").isdigit() else 0
+            uit.append((d[0], termen, minimum))
+    return uit
+
+
+def prijzen_blok(producten, mid):
+    from html import escape
+    vandaag = time.localtime()
+    datum = f"{vandaag.tm_mday} {MAANDEN[vandaag.tm_mon - 1]} {vandaag.tm_year}"
+    def euro(x):
+        return "€ " + f"{x:,.2f}".replace(",", " ").replace(".", ",").replace(" ", ".")
+    rijen = "".join(
+        f"<tr><td>{escape(p['titel'])}</td><td>{escape(p['winkel'])}</td><td>{euro(p['prijs'])}</td>"
+        f"<td><a href=\"{escape(p['link'])}\" rel=\"sponsored nofollow noopener\" target=\"_blank\">Bekijk bij {escape(p['winkel'])}</a></td></tr>"
+        for p in producten)
+    return (f"{P_BEGIN}\n<!-- wp:html -->\n<div class=\"ev-prijzen\"><p class=\"ev-prijzen__titel\"><strong>Prijzen bij webwinkels</strong></p>"
+            f"<figure class=\"wp-block-table\"><table><thead><tr><th>Product</th><th>Winkel</th><th>Prijs</th><th></th></tr></thead>"
+            f"<tbody>{rijen}</tbody></table></figure>"
+            f"<p class=\"ev-klein\">Prijzen opgehaald op {datum} uit de productinformatie van de winkels. Ze kunnen inmiddels anders zijn. "
+            f"Wij hebben deze producten niet getest. Koop je via een van deze links, dan krijgen wij mogelijk een vergoeding.</p></div>\n"
+            f"<!-- /wp:html -->\n{P_EIND}")
+
+
+def blok_plaatsen(inhoud, blok):
+    import re
+    if P_BEGIN in inhoud and P_EIND in inhoud:
+        voor, rest = inhoud.split(P_BEGIN, 1)
+        return voor + blok + rest.split(P_EIND, 1)[1]
+    for anker in ('<!-- wp:heading -->\n<h2 class="wp-block-heading">Veelgestelde vragen',
+                  '<!-- wp:group {"className":"ev-bronnen"}'):
+        if anker in inhoud:
+            i = inhoud.index(anker)
+            return inhoud[:i] + blok + "\n\n" + inhoud[i:]
+    return inhoud + "\n\n" + blok
+
+
+def prijzen_bijwerken(map_, feeds, naam):
+    """Ververst de prijstabellen uit PRIJZEN.md: op maandag, of als een tabel nog ontbreekt."""
+    regels = prijzen_regels(map_)
+    if not regels or not feeds:
+        return
+    maandag = time.strftime("%u") == "1"
+    alle = None
+    index_pad = map_ / "index.json"
+    index = json.loads(index_pad.read_text(encoding="utf-8"))
+    gewijzigd = 0
+    for slug, termen, minimum in regels:
+        pad = map_ / "artikelen" / f"{slug}.json"
+        if not pad.exists():
+            continue
+        art = json.loads(pad.read_text(encoding="utf-8"))
+        if P_BEGIN in art["inhoud"] and not maandag:
+            continue
+        if alle is None:
+            alle = []
+            for f in feeds:
+                try:
+                    alle += [dict(p, winkel=f["winkel"].replace(" (NL)", "").replace(" (BE-NL)", ""),
+                                  programma_id=f["programma_id"]) for p in feed_producten(f)]
+                except Exception as fout:
+                    log(f"  feed {f['winkel']} mislukt: {fout.__class__.__name__}")
+        passend = [p for p in alle if p["prijs"] >= minimum and any(t in p["titel"].lower() for t in termen)
+                   and p["link"].startswith("https://")]
+        passend.sort(key=lambda p: p["prijs"])
+        # Spreiding over de prijsklassen, zes in totaal; bij meer winkels hooguit drie per winkel.
+        gekozen, per_winkel = [], {}
+        limiet = 6 if len({p["winkel"] for p in passend}) == 1 else 3
+        if passend:
+            stappen = [round(i * (len(passend) - 1) / 9) for i in range(10)]
+            for i in dict.fromkeys(stappen):
+                p = passend[i]
+                if per_winkel.get(p["winkel"], 0) < limiet and p["titel"] not in {g["titel"] for g in gekozen}:
+                    gekozen.append(p)
+                    per_winkel[p["winkel"]] = per_winkel.get(p["winkel"], 0) + 1
+                if len(gekozen) == 6:
+                    break
+        if not gekozen:
+            if P_BEGIN not in art["inhoud"]:
+                continue
+            nieuw = blok_plaatsen(art["inhoud"], f"{P_BEGIN}\n{P_EIND}")
+        else:
+            nieuw = blok_plaatsen(art["inhoud"], prijzen_blok(gekozen, 0))
+        if nieuw == art["inhoud"]:
+            continue
+        art["inhoud"] = nieuw
+        art["versie"] = int(art.get("versie", 1)) + 1
+        pad.write_text(json.dumps(art, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        for r in index:
+            if r.get("slug") == slug:
+                r["versie"] = art["versie"]
+        gewijzigd += 1
+        log(f"{naam}: prijstabel {slug}: {len(gekozen)} producten")
+    if gewijzigd:
+        index_pad.write_text(json.dumps(index, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 def git(map_, *args):
@@ -358,7 +548,11 @@ def bijwerken(alleen_kijken=False):
         aff = map_ / "AFFILIATE.md"
         aff.write_text(affiliate_tekst(aff.read_text(encoding="utf-8"), programmas), encoding="utf-8")
         (map_ / "banners.json").write_text(json.dumps(banners, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-        git(map_, "add", "AFFILIATE.md", "banners.json")
+        try:
+            prijzen_bijwerken(map_, m.get("_feeds") or [], naam)
+        except Exception as fout:  # prijzen mogen de rest nooit tegenhouden
+            log(f"{naam}: prijzen bijwerken mislukt: {fout.__class__.__name__}: {str(fout)[:150]}")
+        git(map_, "add", "AFFILIATE.md", "banners.json", "artikelen", "index.json")
         if git(map_, "diff", "--cached", "--quiet").returncode == 0:
             log(f"{naam}: niets veranderd")
             continue
@@ -395,6 +589,13 @@ def debug():
                 print("  ", {k: (str(v)[:160] if v is not None else None) for k, v in ad.items() if k != "content"})
             if ads:
                 break
+        try:
+            feeds = api.alles(f"/publishers/{pid}/productfeeds.v2/program", media_id=mid, placeholder_media_id=mid)
+            print("FEEDS", len(feeds))
+            for f in feeds[:5]:
+                print("  ", {k: str(v)[:160] for k, v in f.items() if k not in ("locale_ids", "subscribed_media_ids")})
+        except RuntimeError as fout:
+            print("FEEDS fout", str(fout)[:200])
 
 
 if __name__ == "__main__":

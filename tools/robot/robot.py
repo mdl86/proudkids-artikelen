@@ -344,8 +344,14 @@ def externe_links(inhoud):
     return re.findall(r'href="(https?://[^"]+)"', inhoud)
 
 
+def zonder_prijzen(inhoud):
+    """Haalt de prijstabel weg; die wordt door daisycon.py uit de productfeeds gemaakt en weer teruggezet."""
+    return re.sub(r"<!-- prijzen:begin -->.*?<!-- prijzen:eind -->\s*", "", inhoud, flags=re.S)
+
+
 def links_in_orde(inhoud, bronnen):
     """Elke externe link moet een opgehaalde bron, de eigen site of een regel uit AFFILIATE.md zijn."""
+    inhoud = zonder_prijzen(inhoud)
     bron_urls = {b["url"].rstrip("/") for b in bronnen}
     aff = lees("AFFILIATE.md")
     fout = []
@@ -544,7 +550,9 @@ BIJWERK_OPDRACHT = (
 
 
 def laatst_bekeken(pad):
-    datum = git("log", "-1", "--format=%cs", "--", str(pad.relative_to(ROOT))).stdout.strip() or "2000-01-01"
+    # Commits van daisycon.py (prijstabellen) tellen niet als inhoudelijk nakijken.
+    datum = git("log", "-1", "--format=%cs", "--invert-grep", "--grep=^Daisycon:", "--",
+                str(pad.relative_to(ROOT))).stdout.strip() or "2000-01-01"
     try:
         gecontroleerd = json.loads(pad.read_text(encoding="utf-8")).get("gecontroleerd", "")
     except Exception:
@@ -584,7 +592,7 @@ def bijwerken(a):
         o["slug"] = "bijwerken:" + o["slug"]
         return mislukt(o, a, f"te weinig bronnen ({len(bronnen)}); artikel blijft zoals het is")
 
-    art = {"titel": d["titel"], "samenvatting": d["samenvatting"], "inhoud": d["inhoud"]}
+    art = {"titel": d["titel"], "samenvatting": d["samenvatting"], "inhoud": zonder_prijzen(d["inhoud"])}
     c = controleren(art, bronnen, BIJWERK_OPDRACHT)
     log(f"controle: {c['oordeel']}")
     if c["oordeel"] == "AFGEKEURD":
