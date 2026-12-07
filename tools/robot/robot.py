@@ -520,13 +520,19 @@ def fotos_aanvullen(proef=False, hoeveel=None):
                       "een stockfotosite een rustige, echte foto vindt die bij dit artikel past. Van specifiek naar "
                       "algemeen. Geen merknamen. Eén zoekterm per regel, verder niets.",
                       [{"role": "user", "content": art.get("titel", "") + "\n" + art.get("samenvatting", "")}],
-                      max_tokens=80, naam="foto")
+                      max_tokens=300, naam="foto")
             termen = [z.strip(" -*•\"'.0123456789)") for z in
                       "".join(b.text for b in r.content if b.type == "text").splitlines()]
             termen = [z[:60] for z in termen if len(z) > 2]
+            if not termen:
+                log(f"foto aanvullen: geen zoektermen in antwoord ({str([b.type for b in r.content])}, "
+                    f"stop: {getattr(r, 'stop_reason', '')})")
         except Exception as e:
-            log(f"foto aanvullen: zoekterm mislukt ({e.__class__.__name__})")
-            return
+            log(f"foto aanvullen: zoekterm mislukt ({e.__class__.__name__}: {str(e)[:100]})")
+            termen = []
+        reserve = (CFG.get("foto_reservetermen") or {}).get(art.get("categorie", ""), "")
+        if reserve and reserve not in termen:
+            termen = termen[:2] + [reserve]
         term = " / ".join(termen)
         beeld, alt, beeld_id = foto(termen, p.stem, art.get("titel", ""))
         if not beeld:
