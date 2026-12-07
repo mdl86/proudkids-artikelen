@@ -2,7 +2,7 @@
 
 Lees dit eerst in elk gesprek over deze site. Werk het bij aan het eind van een gesprek waarin iets is veranderd: zet de datum bovenaan, pas de regels aan die niet meer kloppen, en zet wat je niet zeker weet onder "Onbekend". Geen wachtwoorden, sleutels of persoonsgegevens in dit bestand: de map is openbaar.
 
-Laatst bijgewerkt: 7 december 2026 (middag, Daisycon gekoppeld).
+Laatst bijgewerkt: 7 december 2026 (middag: Daisycon-aanmeldingen, Search Console-analyse, seizoenen, prijstabellen, Pixabay, weekoverzicht).
 
 ## De site
 
@@ -10,7 +10,7 @@ Laatst bijgewerkt: 7 december 2026 (middag, Daisycon gekoppeld).
 - Hosting en domein: mijn.host, Starter-pakket (gedeeld met zwolsblond.nl en energieverstand.nl; daarmee is het pakket vol). Nameservers van mijn.host, https via Let's Encrypt.
 - WordPress, sitetaal Nederlands, tijdzone Amsterdam, adressen in de vorm `/titel/`.
 - Thema: Proudkids 1.0.2 (bron in `wordpress/thema/`), live sinds 7 december 2026. Toont boven het blok "Zo werken wij" een Daisycon-banner die de plugin aanlevert (zie Geld).
-- Plugins: Proudkids – artikelen ophalen 1.3.0 (bron in `wordpress/plugin/`, accepteert alleen foto's van images.pexels.com; haalt sinds 7 december ook `banners.json` op), LiteSpeed Cache, Site Kit by Google, Complianz (cookiemelding), WP Consent API, Imunify Security.
+- Plugins: Proudkids – artikelen ophalen 1.4.0 (bron in `wordpress/plugin/`, live sinds 7 december 2026; accepteert foto's van images.pexels.com en pixabay.com/get en haalt ze naar de eigen mediabibliotheek; haalt ook `banners.json` op), LiteSpeed Cache, Site Kit by Google, Complianz (cookiemelding), WP Consent API, Imunify Security.
 - Contact op de site: info@proudkids.nl. Geen naam, bedrijfsnaam, adres of KVK-nummer op de site: uitdrukkelijke wens van de eigenaar. In Complianz staat als eigenaar alleen "Proudkids" en als adres alleen "Nederland".
 - Medische disclaimer in de footer en de pagina "Geen medisch advies".
 - Mail van WordPress (zoals een wachtwoordreset) komt bij de eigenaar in de spam terecht.
@@ -25,14 +25,16 @@ Laatst bijgewerkt: 7 december 2026 (middag, Daisycon gekoppeld).
 
 ## Zoekmachines en statistieken
 
-- Google Search Console onder het Google-account mail@proudkids.nl (info@proudkids.nl is een oud Google-account van de vorige eigenaren; daar kan de eigenaar niet bij). Domein-eigendom geverifieerd met een CNAME-record bij mijn.host (`bp4eomhqqkch` → googlehosted); die moet blijven staan. De historie sinds 2016 is zichtbaar. Sitemap `https://proudkids.nl/wp-sitemap.xml` ingediend op 30 november 2026; gaf eerst "Kan niet ophalen" (door de verhuizing).
+- Google Search Console onder het Google-account mail@proudkids.nl (info@proudkids.nl is een oud Google-account van de vorige eigenaren; daar kan de eigenaar niet bij). Domein-eigendom geverifieerd met een CNAME-record bij mijn.host (`bp4eomhqqkch` → googlehosted); die moet blijven staan. De historie sinds 2016 is zichtbaar. Sitemap `https://proudkids.nl/wp-sitemap.xml` ingediend op 30 november 2026; op 6 december gelezen (succesvol, 27 adressen). Twee oude sitemaps van vóór 2018 staan er nog met "Kan niet ophalen"; `/sitemap.xml` verwijst door naar `/wp-sitemap.xml`. In Chrome: Search Console met `authuser=1` (mail@proudkids.nl); het standaardaccount heeft geen toegang.
+- Search Console op 7 december 2026: 45 pagina's geïndexeerd; in 16 maanden 19 kliks en 3.420 vertoningen, gemiddelde positie 49. Google koppelt de site vooral aan babynamen (onder meer "babynaam inspiratie 2025", "jongensnamen 2025"), kinderwagens ("kinderwagen best getest" op positie 10 à 12), gentle parenting, babykamertrends, peuter slaapt slecht en kind wil niet eten. Daaruit zijn onderwerpen gemaakt (zie Artikelen).
+- Oude adressen (7 december 2026 nagekeken): alle JouwWeb-adressen verwijzen goed door (ook `/blogs-2/` en `/blogs-3/`). Vier 404's in Search Console zijn producten van een webwinkel van vóór JouwWeb (`ballonnen.html`, `Allerlei-buttons.html`, `mini-haarband-…html`); die horen een 404 te geven. Externe links: 23, allemaal naar de homepage (vooral erikavantielen.be), die werkt.
 - Google Analytics (GA4 "Proudkids.nl", G-0DVMBNF8QK, onder mail@proudkids.nl) via Site Kit, gekoppeld op 4 december 2026. Toestemmingsmodus in Site Kit aan, met WP Consent API: Analytics staat standaard op 'geweigerd' tot de bezoeker in de Complianz-melding akkoord geeft.
 
 ## Hoe artikelen op de site komen
 
 1. De artikelrobot `tools/robot/robot.py` draait op de eigen server van de eigenaar (zie "De robot op de server"). Hij werkt met de Claude-API: Haiku zoekt bronnen (alleen de domeinen in `tools/robot/robot.json`), het script haalt de pagina's zelf op, Sonnet schrijft, een tweede Sonnet controleert en geeft alleen wijzigingen terug (`tools/robot/controle.md`), daarna `tools/nieuw_artikel.py`. Verslag per run in `tools/robot/logboek.txt`.
 2. Drie soorten runs:
-   - nieuw: maandag, woensdag en vrijdag rond 12:07 (Nederlandse wintertijd), het volgende onderwerp uit `ONDERWERPEN.md` dat nog niet bestaat;
+   - nieuw: maandag, woensdag en vrijdag rond 12:07 (Nederlandse wintertijd), het volgende onderwerp uit `ONDERWERPEN.md` dat nog niet bestaat. Onderwerpen met een vijfde veld `piek: 8` (maanden waarin het meest gezocht wordt) krijgen voorrang vanaf twee maanden vóór de piek en wachten buiten hun seizoen;
    - herzien: dinsdag, donderdag, zaterdag en zondag rond 12:37, het volgende oude JouwWeb-artikel uit `HERZIEN.md`. Staat er een concept in `concepten/`, dan controleert de robot dat eerst en haalt het daarna weg;
    - bijwerken: zondag rond 12:52, artikelen ouder dan 90 dagen.
 3. De robot zet het artikel als `artikelen/<slug>.json` in deze map, werkt `index.json` bij en pusht naar `main` (als "Redactie").
@@ -45,7 +47,7 @@ Er is geen geplande taak in de cloud voor deze site. Zet er ook geen aan zolang 
 
 ## Artikelen
 
-Met bronnen, in `artikelen/` (10):
+Met bronnen, in `artikelen/` (11):
 
 | Datum | Artikel | Soort |
 |---|---|---|
@@ -59,33 +61,39 @@ Met bronnen, in `artikelen/` (10):
 | 4 dec 2026 | aanvullend-geboorteverlof | nieuw |
 | 5 dec 2026 | gentle-parenting | herzien |
 | 6 dec 2026 | babyuitzet | herzien |
+| 7 dec 2026 | s-nachts-zindelijk-worden | nieuw |
 
 Nog in de oude JouwWeb-versie online (10):
 
 - Met een concept in `concepten/`: babyvoeding, een-slaapritme-opbouwen-voor-je-baby, kleuter-ontwikkeling, krampjes-herkennen-en-verlichten, peuter-slaapt-slecht-en-jij-dus-ook-hier-vind-je-rust, peuters-dealen-met-driftbuien.
 - Zonder concept: tijd-voor-zindelijkheid, 5x-verantwoorde-traktaties, de-10-leukste-gratis-uitjes-met-kinderen-in-nederland, de-leukste-babykamertrends-van-2025.
 
-Volgende runs: nieuw op 7 december is `s-nachts-zindelijk-worden`, herzien op 8 december is `tijd-voor-zindelijkheid`.
+Volgende runs: herzien op 8 december is `tijd-voor-zindelijkheid`, nieuw op 9 december is `populairste-babynamen-2026` (seizoen: piek januari).
 
-Foto's: nieuwe artikelen krijgen de standaardillustratie (zie Open).
+`ONDERWERPEN.md` is op 7 december aangevuld (nu 66 onderwerpen): uit de Search Console-data babynamen 2026, jongens- en meisjesnamen 2026, babykamertrends 2026 (piek januari/februari) en kind wil niet eten per leeftijd, hoog in de lijst; `kinderwagen-kopen-waar-op-letten` omhoog; bij de Daisycon-campagnes onder meer kinderfiets, speelgoed, voorlezen, babykamer, naamstickers, oppas, dierentuin, knutselen en STEM-speelgoed; plus seizoensonderwerpen (cadeau per leeftijd, vakantie met baby, zon, RS-virus, Sinterklaas, kinderfeestje).
+
+Foto's: de robot zoekt op Pexels (als er een sleutel is) en anders op Pixabay. Er is nog geen Pixabay-sleutel op de server (zie Open), dus nieuwe artikelen krijgen voorlopig de standaardillustratie.
+
+Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen krijgen (kinderwagens, autostoelen, babyfoon, slaapzak, kinderfiets, babykamer). `daisycon.py` vult die tabel elke maandag uit de productfeeds van goedgekeurde campagnes (product, winkel, prijs, link, met datum en de zin dat wij de producten niet getest hebben) en zet hem vóór "Veelgestelde vragen". De prijzen komen rechtstreeks uit de feed, niet van de AI. De robot haalt de tabel weg voordat hij een artikel controleert of bijwerkt, en de wekelijkse prijs-commits tellen niet als 'bijgewerkt'. Nog geen feeds: Mijn Hummeltje heeft er geen; de andere campagnes moeten eerst goedgekeurd worden.
 
 ## Geld
 
-- Nog geen inkomsten. `AFFILIATE.md` is leeg, dus er staan geen affiliatelinks in artikelen.
+- Nog geen inkomsten. In `AFFILIATE.md` staat Mijn Hummeltje (NL); de robot mag die link gebruiken waar hij past.
 - Daisycon: account met developer-app "Artikelrobot" (aangemaakt 7 december 2026; rechten: statistieken, campagnes, materiaal; "Product search" is eruit gehaald omdat de gebruiker dat recht niet heeft en alleen Daisycon het kan toekennen; redirect `https://login.daisycon.com/oauth/cli`). Media proudkids.nl heeft id 420918.
 - Gekoppeld op 7 december 2026. Goedgekeurd voor proudkids (media 420918): 9 campagnes, waarvan 8 buitenlandse varianten van dezelfde winkel (DE, SE, DK, FI, UK, NO, IT, PL). Het script neemt alleen campagnes voor de landen in `daisycon_landen` in `tools/robot/robot.json` (NL, BE; .com en dergelijke tellen mee), dus nu alleen Mijn Hummeltje (NL, mijn-hummeltje.nl, campagne 16616). Een oude media 408764 voor proudkids staat bij Daisycon op verwijderd en wordt overgeslagen.
 - `tools/robot/daisycon.py` draait elke nacht op de server en zet de goedgekeurde campagnes in `AFFILIATE.md` (tussen de daisycon-markeringen) en de brede banners in `banners.json`, en pusht. Zo komen goedgekeurde links vanzelf beschikbaar voor de artikelen, en verdwijnen ze als een campagne stopt.
 - Banner op de homepage: de plugin leest `banners.json` (alleen links van de vorm `https://<host>/c/?…` en beelden van static-dscn.net) en toont één banner per dag (één per campagne in de lijst), op volle breedte, boven "Zo werken wij", met "Advertentie" erboven. Live sinds 7 december 2026. Nu: Mijn Hummeltje (NL), de kerstbanner ("bundelkorting, de hele maand december").
-- Meer adverteerders: in Daisycon aanmelden voor campagnes die bij de site passen (kinderwagens, autostoelen, babykamer, speelgoed). Na goedkeuring komen ze vanzelf in `AFFILIATE.md`. Eventueel later ook Awin of Impact (die links met de hand onder de markeringen).
+- Aanmeldingen op 7 december 2026 (proudkids, media 420918): goedgekeurd Mijn Hummeltje (NL, 7,5% per verkoop, geen productfeed) en Goedgemerkt (NL/BENL, naamstickers, meteen goedgekeurd). Aangevraagd, wacht op de adverteerder: Van Asten Babysuperstore, Easywalker, B-carebaby, Dreumesenzo, Little Dutch, Studio Bambacht, Kids-World, Ilovespeelgoed.nl, Lazy Lama, LEGO (EU), Vici Bikes, Pipoos, Tiny Library, Kwebbels Kinderboeken, invulboekjes.nl, MEL Science, Oppasland, Ouwehands Dierenpark, Beekse Bergen en Dierenbos (Libema; voorwaarden geaccepteerd: niet adverteren op hun merknaam). Afgewezen: De Roze Doos. Bewust overgeslagen: TEMU, AliExpress, Voghion, Dealrunner, reis- en fietswinkels. Na goedkeuring komen ze vanzelf in `AFFILIATE.md` en `banners.json` (één banner per campagne, per dag rouleren).
+- Het zoeken in Daisycon (my.daisycon.com) geeft na een tiental pagina's een tijdje "403 Restricted Access"; even wachten en dan via de categoriepagina werken (categorie Kinderen & Ouders = `category_ids=34`).
+- Weekoverzicht: `daisycon.py rapport` maakt elke maandag om 6:13 UTC een overzicht per site (kliks, transacties en vergoeding per campagne, kliks per plek, aanmeldstatus, wat de robot deed, meldingen uit het logboek) in de privé-repository `mdl86/sites-rapport` (`LAATSTE.md` en `weken/`). Verdiensten horen niet in de openbare mappen. Zolang de server geen schrijfrecht op die repository heeft, komt het overzicht in `~/artikelrobot/logs/`.
 - AdSense: later, net als bij energieverstand. Dan is een door Google gecertificeerde cookiemelding nodig (bij Complianz een betaald pakket).
 - Kosten: de Claude-API, ruwweg een paar tientallen centen per nieuw artikel en minder per herziening. Deze site gebruikt de algemene sleutel; energieverstand heeft een eigen sleutel, dus de kosten van proudkids zijn in console.anthropic.com te zien als wat op de algemene sleutel staat. Hosting valt onder het Starter-pakket van mijn.host.
 
 ## Open
 
-- Aanmelden voor meer Daisycon-campagnes die bij de site passen.
+- Over een paar dagen kijken welke aangevraagde Daisycon-campagnes zijn goedgekeurd (gebeurt vanzelf in de nachtelijke run; staat ook in het weekoverzicht).
+- Server: het installatiescript nog één keer draaien. Het vraagt een Pixabay-sleutel (gratis account op pixabay.com, sleutel op pixabay.com/api/docs) en toont een deploy key voor `mdl86/sites-rapport` die bij GitHub moet (Settings > Deploy keys, schrijfrecht). Ook komt dan de cron-regel voor het weekoverzicht erbij.
 - Begin januari: de kerstbanner (advertentie 1810680) staat vast als voorkeur in `tools/robot/robot.json` (`daisycon_banner_voorkeur`). Na december die regel leegmaken, dan kiest het script de nieuwste brede banner van Mijn Hummeltje.
-- Foto's bij nieuwe artikelen: Pexels geeft geen nieuwe API-sleutels uit, dus nieuwe artikelen krijgen de standaardillustratie. Mogelijk alternatief: Pixabay (vergt een aanpassing van plugin en robot).
-- Sitemap in Search Console nakijken (werd hij na de verhuizing gelezen?).
 - Oude TXT-record `google-site-verification=WxUCeujLx…` in de DNS mag weg (hoorde bij een ander Google-account).
 - Bing Webmaster Tools: aanmelden door Search Console te importeren.
 - Testen of mail aan info@proudkids.nl en mail@proudkids.nl aankomt.
@@ -95,7 +103,8 @@ Foto's: nieuwe artikelen krijgen de standaardillustratie (zie Open).
 
 - Hetzner-server van de eigenaar (naam ubuntu-4gb-fsn1-2; hij logt in met ssh vanaf zijn MacBook, in de terminal van VS Code). Zijn tweede server, iq-ads-agent, is voor ander werk.
 - Map `~/artikelrobot`: één kloon per site (`proudkids/`, `energieverstand/`), deploy key per site (bij GitHub onder Settings > Deploy keys, met schrijfrecht), API-sleutels in `~/artikelrobot/.env`. Deze site gebruikt de algemene `ANTHROPIC_API_KEY`; een eigen sleutel kan als `ANTHROPIC_API_KEY_PROUDKIDS`.
-- Gestart door cron (tijden in UTC, dus in de wintertijd een uur vroeger dan Nederlandse tijd): nieuw ma/wo/vr 11:07, herzien di/do/za/zo 11:37, bijwerken zo 11:52, Daisycon elke nacht 4:43.
+- Gestart door cron (tijden in UTC, dus in de wintertijd een uur vroeger dan Nederlandse tijd): nieuw ma/wo/vr 11:07, herzien di/do/za/zo 11:37, bijwerken zo 11:52, Daisycon elke nacht 4:43 (prijstabellen op maandag), weekoverzicht maandag 6:13 (deze laatste pas na het opnieuw draaien van het installatiescript).
+- Sleutels in `.env`: ook `PIXABAY_API_KEY` (optioneel, voor foto's). Privé-map voor het weekoverzicht: `~/artikelrobot/rapport` (kloon van `mdl86/sites-rapport`, eigen deploy key `~/artikelrobot/deploykey-rapport`). Productfeeds worden per dag bewaard in `~/artikelrobot/feeds/`.
 - Daisycon: Client ID en secret in `~/artikelrobot/.env` (`DAISYCON_CLIENT_ID`, `DAISYCON_CLIENT_SECRET`), tokens in `~/artikelrobot/daisycon-tokens.json`. Het refresh-token werkt 30 dagen en wordt elke nacht vernieuwd; draait het script langer dan 30 dagen niet, dan opnieuw koppelen met `~/artikelrobot/venv/bin/python ~/artikelrobot/proudkids/tools/robot/daisycon.py koppel`. Log: `~/artikelrobot/logs/daisycon.log`. Het script bedient beide sites. Controle zonder iets te wijzigen: `daisycon.py test`; ruwe gegevens bekijken: `daisycon.py debug`. Het schrijft nooit een lege lijst weg als er geen campagnes gevonden worden.
 - Installeren of de planning bijwerken: `bash <(curl -fsSL https://raw.githubusercontent.com/mdl86/proudkids-artikelen/main/tools/robot/installeer.sh)`; het script laat daarna de planning zien. Het installeert de robot voor beide sites.
 - Met de hand: `~/artikelrobot/draai.sh proudkids <nieuw|herzien|bijwerken>` (met `--proef` om niets te publiceren). Log: `~/artikelrobot/logs/proudkids.log`.
@@ -104,8 +113,6 @@ Foto's: nieuwe artikelen krijgen de standaardillustratie (zie Open).
 ## Onbekend
 
 - Of er kliks of verkopen via Daisycon binnenkomen. In Daisycon onder Statistieken; kliks van de homepage hebben sub-id `homepage`, uit artikelen `artikel`.
-
-
+- Hoe de productfeeds van Daisycon er precies uitzien: `daisycon.py` leest JSON en XML en zoekt per product naar titel, link en prijs. Na de eerste goedgekeurde campagne met een feed toont `daisycon.py debug` de feeds; daarna de eerste prijstabel nakijken op de site.
 - Of mail aan info@proudkids.nl en mail@proudkids.nl goed aankomt bij mijn.host.
-- Of Google de sitemap inmiddels heeft gelezen.
 - Vanaf hier niet te zien: of de cron-regels op de server nog zo staan (`crontab -l | grep artikelrobot`) en of er al een eigen `ANTHROPIC_API_KEY_PROUDKIDS` in `.env` staat.
