@@ -9,7 +9,7 @@ Laatst bijgewerkt: 7 december 2026 (avond: advertentieplekken, links in bestaand
 - Adres: https://proudkids.nl. Nederlandstalige informatiesite voor ouders: zwangerschap, baby, peuter, kleuter, schoolkids. Ondertitel "Informatie over kinderen".
 - Hosting en domein: mijn.host, Starter-pakket (gedeeld met zwolsblond.nl en energieverstand.nl; daarmee is het pakket vol). Nameservers van mijn.host, https via Let's Encrypt.
 - WordPress, sitetaal Nederlands, tijdzone Amsterdam, adressen in de vorm `/titel/`.
-- Thema: Proudkids 1.0.4 (bron in `wordpress/thema/`), live sinds 7 december 2026. Toont Daisycon-banners die de plugin aanlevert op vijf plekken (zie Geld). Heeft rekenhulpen: een alinea met alleen `[rekenhulp:naam]` in een artikel wordt een rekenhulp (`inc/rekenhulpen.php`, `assets/js/rekenhulpen.js`; rekent in de browser, slaat niets op). Nu: `uitgerekende-datum`.
+- Thema: Proudkids 1.0.5 (bron in `wordpress/thema/`), live sinds 7 december 2026. Toont Daisycon-banners die de plugin aanlevert op vijf plekken (zie Geld). Heeft rekenhulpen: een alinea met alleen `[rekenhulp:naam]` in een artikel wordt een rekenhulp (`inc/rekenhulpen.php`, `assets/js/rekenhulpen.js`; rekent in de browser, slaat niets op). Nu: `uitgerekende-datum`.
 - Plugins: Proudkids – artikelen ophalen 1.5.0 (bron in `wordpress/plugin/`, live sinds 7 december 2026; kent brede en blokbanners; accepteert foto's van images.pexels.com en pixabay.com/get en haalt ze naar de eigen mediabibliotheek; haalt ook `banners.json` op), LiteSpeed Cache, Site Kit by Google, Complianz (cookiemelding), WP Consent API, Imunify Security.
 - Contact op de site: info@proudkids.nl. Geen naam, bedrijfsnaam, adres of KVK-nummer op de site: uitdrukkelijke wens van de eigenaar. In Complianz staat als eigenaar alleen "Proudkids" en als adres alleen "Nederland".
 - Medische disclaimer in de footer en de pagina "Geen medisch advies".
@@ -115,6 +115,10 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 - Installeren of de planning bijwerken: `bash <(curl -fsSL https://raw.githubusercontent.com/mdl86/proudkids-artikelen/main/tools/robot/installeer.sh)`; het script laat daarna de planning zien. Het installeert de robot voor beide sites.
 - Met de hand: `~/artikelrobot/draai.sh proudkids <nieuw|herzien|bijwerken>` (met `--proef` om niets te publiceren). Log: `~/artikelrobot/logs/proudkids.log`.
 - De code van de robot is gelijk aan die in `mdl86/energieverstand-artikelen`; wijzig hem in beide mappen.
+
+## Privacy
+
+- 7 december 2026 (avond): op "Hoe wij werken" stond het privé-adres van de eigenaar (het WordPress-beheerdersadres), omdat het contactadres in de Customizer leeg was. Thema 1.0.5 valt nooit meer terug op het beheerdersadres: de shortcode `[ev_email]` toont alleen een adres op @proudkids.nl, anders info@proudkids.nl. Daarna beide sites volledig gescand (alle pagina's uit de sitemap, feeds, wp-json/users): nergens meer een adres buiten het eigen domein.
 
 ## Onbekend
 
