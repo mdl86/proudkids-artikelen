@@ -382,7 +382,9 @@ def feed_producten(feed):
                     bedrag = 0
                 voorraad = str(veld(info, "in_stock", "stock") or "true").lower()
                 if bedrag > 0 and voorraad not in ("false", "0", "no"):
-                    producten.append({"titel": str(titel)[:120], "link": str(link), "prijs": bedrag,
+                    link = str(link).replace("&amp;", "&")
+                    link = "https:" + link if link.startswith("//") else link
+                    producten.append({"titel": str(titel)[:120], "link": link, "prijs": bedrag,
                                       "merk": str(veld(info, "brand") or "")[:40]})
                 return
             for v in o.values():
@@ -476,7 +478,7 @@ def prijzen_bijwerken(map_, feeds, naam):
                 except Exception as fout:
                     log(f"  feed {f['winkel']} mislukt: {fout.__class__.__name__}")
         passend = [p for p in alle if p["prijs"] >= minimum and any(t in p["titel"].lower() for t in termen)
-                   and p["link"].startswith("https://")]
+                   and p["link"].startswith("https://") and "#" not in p["link"]]
         passend.sort(key=lambda p: p["prijs"])
         # Spreiding over de prijsklassen, zes in totaal; bij meer winkels hooguit drie per winkel.
         gekozen, per_winkel = [], {}
