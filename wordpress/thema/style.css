@@ -1,7 +1,7 @@
 /*
 Theme Name: Proudkids
 Description: Snel, toegankelijk thema voor proudkids.nl. Uitleg en inspiratie voor ouders, van zwangerschap tot schoolkind.
-Version: 1.0.2
+Version: 1.0.3
 Requires at least: 6.4
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -235,3 +235,24 @@ p{margin:0}
 .ev-inhoud .wp-block-image img{display:block;width:100%;max-height:520px;object-fit:cover;border-radius:16px;background:var(--ev-zacht)}
 .ev-namen ul,.ev-inhoud ul.ev-namen{columns:3 110px;column-gap:24px}
 @media (min-width:1100px){.ev-onderwerpen{grid-template-columns:repeat(5,1fr)}}
+
+/* rekenhulpen */
+.ev-rekenhulp{margin:0 0 32px;padding:24px;border:1px solid var(--ev-rand);border-radius:20px;background:var(--ev-zacht)}
+.ev-rekenhulp__titel{font-family:var(--ev-kop);font-size:22px;font-weight:600;margin:0 0 16px;color:var(--ev-inkt)}
+.ev-rekenhulp__keuze{border:0;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:8px}
+.ev-rekenhulp__keuze legend{font-weight:600;margin-bottom:8px;padding:0}
+.ev-rekenhulp__keuze label{display:flex;gap:10px;align-items:center;min-height:32px;cursor:pointer}
+.ev-rekenhulp__keuze input{width:20px;height:20px;accent-color:var(--ev-link)}
+.ev-rekenhulp__velden{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:16px}
+.ev-rekenhulp__veld{display:flex;flex-direction:column;gap:6px;flex:1 1 220px;font-weight:600}
+.ev-rekenhulp__veld[hidden]{display:none}
+.ev-rekenhulp__veld input{font:inherit;font-weight:400;min-height:48px;padding:0 14px;border:1px solid var(--ev-rand);border-radius:12px;background:#fff;color:var(--ev-inkt)}
+.ev-rekenhulp__knop{font:inherit;font-weight:600;min-height:48px;padding:0 24px;border:0;border-radius:12px;background:var(--ev-inkt);color:#fff;cursor:pointer}
+.ev-rekenhulp__knop:hover{background:var(--ev-link)}
+.ev-rekenhulp__uitkomst{margin-top:24px}
+.ev-rekenhulp__label{margin:0;color:var(--ev-grijs);font-size:15px}
+.ev-rekenhulp__datum{font-family:var(--ev-kop);font-size:28px;font-weight:600;margin:4px 0 8px;color:var(--ev-inkt)}
+.ev-rekenhulp__nu{margin:0 0 16px}
+.ev-rekenhulp__uitkomst .wp-block-table{background:#fff}
+.ev-rekenhulp__fout{color:var(--ev-link);font-weight:600;margin:0}
+.ev-rekenhulp__let-op{font-size:14px;color:var(--ev-grijs);margin:16px 0 0}

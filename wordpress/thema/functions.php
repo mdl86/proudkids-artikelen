@@ -7,11 +7,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EV_VERSIE', '1.0.2' );
+define( 'EV_VERSIE', '1.0.3' );
 
 require get_template_directory() . '/inc/overzetten.php';
 
 require get_template_directory() . '/inc/inhoud.php';
+require get_template_directory() . '/inc/rekenhulpen.php';
 
 /* ---------- Basis ---------- */
 
