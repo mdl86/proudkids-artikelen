@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EV_VERSIE', '1.0.4' );
+define( 'EV_VERSIE', '1.0.5' );
 
 require get_template_directory() . '/inc/overzetten.php';
 
@@ -78,7 +78,7 @@ function ev_instelling( $naam ) {
 		'ev_hero_intro'   => 'Slapen, eten, zindelijk worden, babyspullen en regelzaken: wij leggen in gewone taal uit hoe het zit en waar je op kunt letten. Voor wie het niet perfect doet, maar wel met liefde.',
 		'ev_basis_url'    => '',
 		'ev_footer_tekst' => 'proudkids.nl. De informatie op deze site is algemeen en geen medisch of persoonlijk advies. Twijfel je over de gezondheid van je kind, bel dan je huisarts of het consultatiebureau.',
-		'ev_email'        => '',
+		'ev_email'        => 'info@proudkids.nl',
 		'ev_mail_actie'   => '',
 		'ev_mail_veld'    => 'email',
 	);
@@ -112,9 +112,10 @@ add_action( 'customize_register', function ( $c ) {
 } );
 
 add_shortcode( 'ev_email', function () {
+	// Nooit terugvallen op het beheerdersadres: dat is privé. Alleen een adres op het eigen domein mag publiek.
 	$adres = ev_instelling( 'ev_email' );
-	if ( ! $adres ) {
-		$adres = get_option( 'admin_email' );
+	if ( ! $adres || ! preg_match( '/@proudkids\\.nl$/i', $adres ) ) {
+		$adres = 'info@proudkids.nl';
 	}
 	$adres = antispambot( $adres );
 	return '<a href="mailto:' . esc_attr( $adres ) . '">' . esc_html( $adres ) . '</a>';
