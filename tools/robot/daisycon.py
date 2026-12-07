@@ -574,6 +574,70 @@ def euro(x):
     return "€ " + f"{float(x or 0):,.2f}".replace(",", " ").replace(".", ",").replace(" ", ".")
 
 
+GSC_SLEUTEL = MAP / "gsc-sleutel.json"
+
+
+def google_cijfers(site_url, start, eind):
+    """Search Console: kliks, vertoningen en positie voor deze week en de week ervoor, plus kansen."""
+    import datetime
+    if not GSC_SLEUTEL.exists():
+        return ["- Google: nog geen koppeling met Search Console (sleutel ontbreekt op de server)"]
+    try:
+        from google.oauth2 import service_account
+        from google.auth.transport.requests import AuthorizedSession
+    except ImportError:
+        return ["- Google: pakket google-auth ontbreekt (installatiescript opnieuw draaien)"]
+    os.chmod(GSC_SLEUTEL, 0o600)
+    cred = service_account.Credentials.from_service_account_file(
+        str(GSC_SLEUTEL), scopes=["https://www.googleapis.com/auth/webmasters.readonly"])
+    sessie = AuthorizedSession(cred)
+    eigendom = "sc-domain:" + domein(site_url)
+    adres = ("https://searchconsole.googleapis.com/webmasters/v3/sites/"
+             + requests.utils.quote(eigendom, safe="") + "/searchAnalytics/query")
+
+    def vraag(van, tot, dimensies=(), rijen=10):
+        r = sessie.post(adres, json={"startDate": str(van), "endDate": str(tot), "dimensions": list(dimensies),
+                                     "rowLimit": rijen, "dataState": "all"}, timeout=60)
+        if r.status_code != 200:
+            raise RuntimeError(f"{r.status_code} {r.text[:150]}")
+        return r.json().get("rows", [])
+
+    # Google loopt een paar dagen achter: schuif de week twee dagen op.
+    eind = eind - datetime.timedelta(days=2)
+    start = start - datetime.timedelta(days=2)
+    vorige = (start - datetime.timedelta(days=7), start - datetime.timedelta(days=1))
+    try:
+        nu = (vraag(start, eind) or [{}])[0]
+        toen = (vraag(*vorige) or [{}])[0]
+        woorden = vraag(start, eind, ["query"], 10)
+        paginas = vraag(start, eind, ["page"], 5)
+        kansen = [r for r in vraag(start - datetime.timedelta(days=21), eind, ["query"], 200)
+                  if 8 <= r.get("position", 0) <= 20 and r.get("impressions", 0) >= 10]
+    except RuntimeError as fout:
+        return [f"- Google: niet op te halen ({str(fout)[:120]})"]
+
+    def pijl(a, b):
+        if not b:
+            return ""
+        v = (a - b) / b * 100
+        return f" ({'+' if v >= 0 else ''}{v:.0f}% t.o.v. de week ervoor)"
+    regels = [f"- Google ({start:%-d-%-m} t/m {eind:%-d-%-m}): {int(nu.get('clicks', 0))} kliks{pijl(nu.get('clicks', 0), toen.get('clicks', 0))}, "
+              f"{int(nu.get('impressions', 0))} vertoningen{pijl(nu.get('impressions', 0), toen.get('impressions', 0))}, "
+              f"gemiddelde positie {nu.get('position', 0):.1f}"]
+    if woorden:
+        regels.append("  - Meeste vertoningen: " + "; ".join(
+            f"{r['keys'][0]} ({int(r['impressions'])}x, pos. {r['position']:.0f})"
+            for r in sorted(woorden, key=lambda r: -r["impressions"])[:8]))
+    if paginas:
+        regels.append("  - Best bezochte pagina's: " + "; ".join(
+            f"{r['keys'][0].split('/')[-2] or 'homepage'} ({int(r['clicks'])} kliks)" for r in paginas))
+    if kansen:
+        regels.append("  - Bijna op pagina 1 (positie 8 tot 20, laatste 4 weken): " + "; ".join(
+            f"{r['keys'][0]} (pos. {r['position']:.0f}, {int(r['impressions'])}x)"
+            for r in sorted(kansen, key=lambda r: -r["impressions"])[:8]))
+    return regels
+
+
 def rapport():
     """Weekoverzicht naar de privé-map ~/artikelrobot/rapport (mdl86/sites-rapport); verdiensten niet in de openbare mappen."""
     import datetime
@@ -589,6 +653,10 @@ def rapport():
             continue
         site = json.loads((map_ / "tools/robot/robot.json").read_text(encoding="utf-8"))["site"]
         regels += [f"## {domein(site)}", ""]
+        try:
+            regels += google_cijfers(site, start, eind)
+        except Exception as fout:  # Google mag het overzicht nooit tegenhouden
+            regels.append(f"- Google: fout ({fout.__class__.__name__}: {str(fout)[:100]})")
         kand = zoek_media(api, pid, site)
         m = kand[0] if kand else None
         if m and is_goedgekeurd(m.get("approval_status")):
