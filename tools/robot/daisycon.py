@@ -618,12 +618,14 @@ def rapport():
                 for a in abon:
                     n = len(a.get("program_ids") or [])
                     tel[str(a.get("status"))] = tel.get(str(a.get("status")), 0) + n
-                regels.append("- Campagnes: " + ", ".join(f"{v} {k}" for k, v in sorted(tel.items())))
+                nl = {"approved": "goedgekeurd", "open": "aangevraagd", "disapproved": "afgewezen"}
+                regels.append("- Campagnes (alle landen): " + ", ".join(f"{v} {nl.get(k, k)}" for k, v in sorted(tel.items())))
             except RuntimeError:
                 pass
         else:
             regels.append(f"- Daisycon: media nog niet goedgekeurd ({m.get('approval_status') if m else 'niet gevonden'})")
-        log_ = git(map_, "log", f"--since={start} 00:00", "--author=Redactie", "--format=%s").stdout.splitlines()
+        log_ = git(map_, "log", f"--since={start} 00:00", f"--until={eind} 23:59", "--author=Redactie",
+                   "--format=%s").stdout.splitlines()
         stukken = [r for r in log_ if not r.startswith("Daisycon:")]
         regels.append(f"- Robot: {len(stukken)} wijzigingen" + (":" if stukken else ""))
         regels += [f"  - {r}" for r in stukken[:15]]
