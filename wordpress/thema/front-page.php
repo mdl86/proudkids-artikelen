@@ -37,6 +37,10 @@ $ev_onderwerpen = ev_onderwerpen();
 				<li><span style="color:#1F6B4A;display:flex"><?php echo ev_icoon( 'vink', 18 ); ?></span>Geen medisch advies, wel de weg ernaartoe</li>
 				<li><span style="color:#1F6B4A;display:flex"><?php echo ev_icoon( 'vink', 18 ); ?></span>Geen verkooppraat</li>
 			</ul>
+			<div class="ev-advertentie" style="margin-top:20px">
+				<span class="ev-klein" style="display:block;margin-bottom:4px">Advertentie</span>
+				<a href="https://jf79.net/c/?si=16616&amp;li=1810680&amp;wi=420918&amp;ws=banner%20groot" rel="sponsored" target="_blank"><img src="https://static-dscn.net/16616/1810680/?wi=420918&amp;ws=banner%20groot" alt="" style="max-width:100%; height:auto; border:none;" /></a>
+			</div>
 		</div>
 		<?php if ( $ev_keuzes ) : ?>
 		<div id="keuzehulp" class="ev-keuze">
