@@ -231,7 +231,11 @@ def ophalen(api, pid, site_url):
     for a in abonnementen:
         if is_goedgekeurd(a.get("status")):
             ids = a.get("program_ids") or []
-            goed.update(ids if isinstance(ids, list) else [ids])
+            for i in (ids if isinstance(ids, list) else [ids]):
+                try:
+                    goed.add(int(i))
+                except (TypeError, ValueError):
+                    pass
     log(f"{domein(site_url)}: media {mid}, {len(abonnementen)} aanmeldingen (statussen: {', '.join(statussen) or 'geen'}), {len(goed)} goedgekeurd")
 
     advertenties = api.alles(f"/publishers/{pid}/material/ads", subscribed_only="true",
@@ -239,6 +243,8 @@ def ophalen(api, pid, site_url):
     per_programma, banners = {}, []
     for ad in advertenties:
         klik = (ad.get("click_url") or "").replace("&amp;", "&")
+        for ph in ("#MEDIA_ID#", "{media_id}", "%23MEDIA_ID%23"):
+            klik = klik.replace(ph, str(mid))
         q = parse_qs(urlparse(klik).query)
         try:
             si = int(q.get("si", ["0"])[0])
@@ -314,6 +320,9 @@ def bijwerken(alleen_kijken=False):
             log(f"  {p['naam']} ({p['winkel']})")
         if alleen_kijken:
             continue
+        if not programmas:
+            log(f"{naam}: geen campagnes gevonden; bestanden blijven zoals ze zijn")
+            continue
 
         aff = map_ / "AFFILIATE.md"
         aff.write_text(affiliate_tekst(aff.read_text(encoding="utf-8"), programmas), encoding="utf-8")
@@ -331,7 +340,33 @@ def test():
     bijwerken(alleen_kijken=True)
 
 
+def debug():
+    """Laat zien hoe Daisycon de gegevens teruggeeft (geen sleutels)."""
+    api = Api()
+    pid = api.get("/publishers")[0]["id"]
+    for m in api.alles(f"/publishers/{pid}/media"):
+        print("MEDIA", {k: m.get(k) for k in ("id", "name", "location", "status", "approval_status")})
+    for naam in SITES:
+        map_ = MAP / naam
+        if not (map_ / ".git").exists():
+            continue
+        site = json.loads((map_ / "tools/robot/robot.json").read_text(encoding="utf-8"))["site"]
+        kand = zoek_media(api, pid, site)
+        if not kand or str(kand[0].get("status")).lower() != "active":
+            continue
+        mid = kand[0]["id"]
+        sub = api.alles(f"/publishers/{pid}/media/{mid}/subscriptions")
+        print("ABONNEMENTEN", json.dumps(sub[:3])[:600])
+        for extra in ({"subscribed_only": "true", "media_id": mid, "placeholder_media_id": mid}, {"media_id": mid}, {}):
+            ads = api.alles(f"/publishers/{pid}/material/ads", **extra)
+            print("ADS", extra, "aantal", len(ads))
+            for ad in ads[:3]:
+                print("  ", {k: (str(v)[:160] if v is not None else None) for k, v in ad.items() if k != "content"})
+            if ads:
+                break
+
+
 if __name__ == "__main__":
     opdracht = sys.argv[1] if len(sys.argv) > 1 else ""
-    {"koppel": koppel, "bijwerken": bijwerken, "test": test}.get(
+    {"koppel": koppel, "bijwerken": bijwerken, "test": test, "debug": debug}.get(
         opdracht, lambda: sys.exit(__doc__))()
