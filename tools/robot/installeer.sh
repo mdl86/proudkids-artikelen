@@ -20,6 +20,10 @@ if [ ! -f .env ]; then
   chmod 600 .env
   echo "Sleutels opgeslagen."
 fi
+if ! grep -q '^PIXABAY_API_KEY=.' .env; then
+  read -rs -p "Plak je Pixabay API-sleutel voor foto's (pixabay.com/api/docs, of alleen Enter om over te slaan): " X; echo
+  if [ -n "$X" ]; then sed -i '/^PIXABAY_API_KEY=/d' .env; echo "PIXABAY_API_KEY=$X" >> .env; echo "Pixabay-sleutel opgeslagen."; fi
+fi
 
 for s in $SITES; do
   naam="${s%%:*}"; repo="${s#*:}"

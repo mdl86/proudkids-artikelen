@@ -27,7 +27,7 @@ def main():
     p.add_argument("--categorie", required=True)
     p.add_argument("--samenvatting", required=True)
     p.add_argument("--inhoud", required=True)
-    p.add_argument("--beeld", default="", help="foto van Pexels (adres op images.pexels.com)")
+    p.add_argument("--beeld", default="", help="foto van Pexels (images.pexels.com) of Pixabay (pixabay.com/get)")
     p.add_argument("--beeld-alt", default="", help="beschrijving van de foto")
     p.add_argument("--status", default="publish", choices=["publish", "draft"])
     p.add_argument("--bijwerken", action="store_true", help="bestaand artikel vervangen (versie gaat omhoog)")
@@ -43,8 +43,9 @@ def main():
         fout("samenvatting moet 40 tot 200 tekens zijn")
 
     if a.beeld:
-        if not re.fullmatch(r"https://images\.pexels\.com/photos/[0-9]+/[A-Za-z0-9_-]+\.(jpe?g|png)(\?[A-Za-z0-9=&%._-]*)?", a.beeld):
-            fout("beeld moet een fotobestand op images.pexels.com zijn")
+        if not (re.fullmatch(r"https://images\.pexels\.com/photos/[0-9]+/[A-Za-z0-9_-]+\.(jpe?g|png)(\?[A-Za-z0-9=&%._-]*)?", a.beeld)
+                or re.fullmatch(r"https://pixabay\.com/get/[A-Za-z0-9_-]+\.(jpe?g|png)", a.beeld)):
+            fout("beeld moet een fotobestand op images.pexels.com of pixabay.com/get zijn")
         if not (10 <= len(a.beeld_alt) <= 140):
             fout("bij een beeld hoort een beschrijving (--beeld-alt) van 10 tot 140 tekens")
 

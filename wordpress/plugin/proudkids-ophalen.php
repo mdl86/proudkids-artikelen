@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Proudkids – artikelen ophalen
  * Description: Houdt de beheerder buiten beeld (geen auteurspagina, geen gebruikerslijst) en haalt nieuwe artikelen op uit de GitHub-map mdl86/proudkids-artikelen en plaatst ze. Leest alleen uit die ene map en laat alleen artikeltekst door.
- * Version: 1.3.0
+ * Version: 1.4.0
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -203,10 +203,11 @@ function ev_daisycon_banner() {
 		. '</a></section>';
 }
 
-/* ---------- Foto bovenaan het artikel: alleen van Pexels ---------- */
+/* ---------- Foto bovenaan het artikel: alleen van Pexels of Pixabay (wordt naar de eigen mediabibliotheek gehaald) ---------- */
 
 function ev_ophalen_beeld( $post_id, $url, $alt ) {
-	if ( ! preg_match( '#^https://images\.pexels\.com/photos/[0-9]+/[A-Za-z0-9_-]+\.(jpe?g|png)(\?[A-Za-z0-9=&%._-]*)?$#', $url ) ) {
+	if ( ! preg_match( '#^https://images\.pexels\.com/photos/[0-9]+/[A-Za-z0-9_-]+\.(jpe?g|png)(\?[A-Za-z0-9=&%._-]*)?$#', $url )
+		&& ! preg_match( '#^https://pixabay\.com/get/[A-Za-z0-9_-]+\.(jpe?g|png)$#', $url ) ) {
 		return 'adres niet toegestaan';
 	}
 	require_once ABSPATH . 'wp-admin/includes/media.php';

@@ -60,7 +60,7 @@ De inhoud is WordPress-blokopmaak, exact volgens `SJABLONEN.md`. Gebruik geen an
 
 ## Stap 3b: foto bovenaan
 
-Zoek op pexels.com één levensechte foto die bij het onderwerp past (ouder met kind, baby, peuter, schoolkind, of het voorwerp waar het over gaat). Alleen Pexels; geen andere beeldbanken, geen foto's van winkels, fabrikanten of nieuwssites.
+Zoek op pexels.com één levensechte foto die bij het onderwerp past (ouder met kind, baby, peuter, schoolkind, of het voorwerp waar het over gaat). Alleen Pexels (de robot op de server gebruikt ook Pixabay, via de API); geen andere beeldbanken, geen foto's van winkels, fabrikanten of nieuwssites.
 
 - Open de fotopagina op pexels.com en neem het adres van het fotobestand over. Dat begint met `https://images.pexels.com/photos/` en eindigt op `.jpeg`, `.jpg` of `.png`, eventueel met `?auto=compress&cs=tinysrgb&w=1600` erachter. Verzin of raad nooit een adres: gebruik alleen een adres dat je in deze run op pexels.com hebt zien staan.
 - De foto is liggend, rustig en vriendelijk. Geen foto waarop een kind ziek, verdrietig, bloot of in bad is, geen herkenbare logo's of merknamen, geen tekst in beeld.

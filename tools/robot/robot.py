@@ -7,7 +7,7 @@ Gebruik (vanuit de map van de repository):
   python3 tools/robot/robot.py nieuw --slug x     # een bepaald onderwerp
   python3 tools/robot/robot.py herzien --proef    # alles doen behalve pushen
 
-Sleutels komen uit de omgeving: ANTHROPIC_API_KEY (verplicht), PEXELS_API_KEY (optioneel).
+Sleutels komen uit de omgeving: ANTHROPIC_API_KEY (verplicht), PEXELS_API_KEY en PIXABAY_API_KEY (optioneel).
 """
 import argparse, datetime, html, json, os, pathlib, re, subprocess, sys, tempfile, time
 
@@ -363,26 +363,42 @@ def bronnen_uit_artikel(inhoud):
 
 # ---------- foto ----------
 
+PEXELS_RE = r"https://images\.pexels\.com/photos/[0-9]+/[A-Za-z0-9_-]+\.(jpe?g|png)(\?[A-Za-z0-9=&%._-]*)?"
+PIXABAY_RE = r"https://pixabay\.com/get/[A-Za-z0-9_-]+\.(jpe?g|png)"
+
+
+def foto_kandidaten(zoekterm):
+    """Foto's van Pexels (als daar een sleutel voor is) en anders van Pixabay: (adres, beschrijving)."""
+    pk, xk = os.environ.get("PEXELS_API_KEY"), os.environ.get("PIXABAY_API_KEY")
+    if pk:
+        r = requests.get("https://api.pexels.com/v1/search", headers={"Authorization": pk}, timeout=20,
+                         params={"query": zoekterm, "orientation": "landscape", "per_page": 15})
+        for f in r.json().get("photos", []):
+            yield f["src"].get("large2x") or f["src"]["large"], f.get("alt") or zoekterm
+    if xk:
+        r = requests.get("https://pixabay.com/api/", timeout=20, params={
+            "key": xk, "q": zoekterm[:100], "image_type": "photo", "orientation": "horizontal",
+            "safesearch": "true", "min_width": 1200, "per_page": 20})
+        for f in r.json().get("hits", []):
+            yield f.get("largeImageURL") or f.get("webformatURL") or "", f.get("tags") or zoekterm
+
+
 def foto(zoekterm, slug):
-    k = os.environ.get("PEXELS_API_KEY")
-    if not (k and CFG.get("foto_zoeken") and zoekterm):
+    if not (CFG.get("foto_zoeken") and zoekterm and
+            (os.environ.get("PEXELS_API_KEY") or os.environ.get("PIXABAY_API_KEY"))):
         return None, None
     gebruikt = set()
     for p in (ROOT / "artikelen").glob("*.json"):
         gebruikt.add(json.loads(p.read_text(encoding="utf-8")).get("beeld", "").split("?")[0])
     try:
-        r = requests.get("https://api.pexels.com/v1/search", headers={"Authorization": k}, timeout=20,
-                         params={"query": zoekterm, "orientation": "landscape", "per_page": 15})
-        for f in r.json().get("photos", []):
-            url = f["src"].get("large2x") or f["src"]["large"]
+        for url, alt in foto_kandidaten(zoekterm):
             if url.split("?")[0] in gebruikt:
                 continue
-            if not re.fullmatch(r"https://images\.pexels\.com/photos/[0-9]+/[A-Za-z0-9_-]+\.(jpe?g|png)"
-                                r"(\?[A-Za-z0-9=&%._-]*)?", url):
+            if not (re.fullmatch(PEXELS_RE, url) or re.fullmatch(PIXABAY_RE, url)):
                 continue
-            alt = f.get("alt") or zoekterm
-            r2 = vraag(CFG["model_klein"], "Vertaal naar natuurlijk Nederlands, 10 tot 140 tekens, zonder namen. "
-                       "Geef alleen de vertaling.", [{"role": "user", "content": alt}], max_tokens=200, naam="foto")
+            r2 = vraag(CFG["model_klein"], "Beschrijf in natuurlijk Nederlands wat er op deze foto staat, op basis van "
+                       "deze beschrijving of trefwoorden. 10 tot 140 tekens, zonder namen. Geef alleen de beschrijving.",
+                       [{"role": "user", "content": alt}], max_tokens=200, naam="foto")
             alt_nl = "".join(b.text for b in r2.content if b.type == "text").strip().strip('"')[:140]
             if len(alt_nl) < 10:
                 alt_nl = "Ouder met kind thuis"
