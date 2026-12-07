@@ -31,6 +31,7 @@ SITES = ["proudkids", "energieverstand"]
 
 LOGIN = "https://login.daisycon.com/oauth"
 REDIRECT = "https://login.daisycon.com/oauth/cli"
+CLIENT_ID = "98db8280-4adf-439a-b30a-d869b30aeedc"  # app "Artikelrobot" in Daisycon
 API = "https://services.daisycon.com"
 
 BEGIN = "<!-- daisycon: begin (automatisch bijgewerkt, niet met de hand wijzigen) -->"
@@ -91,12 +92,15 @@ def tokens_bewaren(t):
 def koppel():
     # Altijd opnieuw vragen: een verkeerd bewaard secret is de meest voorkomende fout.
     env_wissen("DAISYCON_CLIENT_ID", "DAISYCON_CLIENT_SECRET")
-    cid = input("Plak de Client ID van de app Artikelrobot (de code met streepjes) en druk Enter: ").strip()
+    cid = CLIENT_ID  # staat vast; de Client ID is niet geheim
     while True:
         geheim = getpass.getpass("Plak het Client secret en druk Enter (je ziet niets verschijnen): ").strip()
-        if geheim and geheim != cid and "*" not in geheim:
+        if not geheim or "*" in geheim or geheim == cid:
+            print("Dat is niet het secret. In Daisycon: Genereer client secret, Opslaan, en dan het secret kopiëren.")
+        elif geheim.startswith("def502"):
+            print("Dat is een code van de inlogpagina, niet het secret. Kopieer het secret uit de app in Daisycon.")
+        else:
             break
-        print("Dat is niet het secret. Klik in Daisycon op 'Genereer client secret', kopieer het nieuwe secret en plak dat.")
     env_toevoegen("DAISYCON_CLIENT_ID", cid)
     env_toevoegen("DAISYCON_CLIENT_SECRET", geheim)
 
@@ -110,9 +114,12 @@ def koppel():
     print("\n2. Kies het account en sta de koppeling toe.")
     while True:
         code = input("3. Daisycon toont daarna een code op het scherm. Kopieer die, plak hem hier en druk Enter: ").strip()
-        if code and code != cid:
+        if code.startswith("http"):
+            print("Dat is het adres. Open het in Chrome, klik op Grant access en plak de code die dan verschijnt.")
+        elif code and code != cid:
             break
-        print("Dat is de Client ID. Plak de code die Daisycon na het inloggen laat zien.")
+        else:
+            print("Dat is de Client ID. Plak de code die Daisycon na Grant access laat zien.")
 
     gegevens = {"grant_type": "authorization_code", "redirect_uri": REDIRECT, "client_id": cid,
                 "client_secret": geheim, "code": code, "code_verifier": verifier}
