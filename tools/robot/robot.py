@@ -624,7 +624,7 @@ def main():
         log(f"links die geen bron zijn: {vreemd}")
         status = "draft"
 
-    beeld, alt, beeld_id = (foto([art.get("foto_zoekterm"), o["titel"]], o["slug"], art.get("titel", o["titel"]))
+    beeld, alt, beeld_id = (foto([art.get("foto_zoekterm"), (CFG.get("foto_reservetermen") or {}).get(o.get("categorie", ""), "")], o["slug"], art.get("titel", o["titel"]))
                             if status == "publish" else (None, None, None))
     ok, uit = keuring(o, art, status, beeld, alt, bestaat(o["slug"]), beeld_id)
     if not ok:
