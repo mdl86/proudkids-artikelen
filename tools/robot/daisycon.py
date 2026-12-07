@@ -66,6 +66,14 @@ def env_toevoegen(k, v):
     os.chmod(ENV, 0o600)
 
 
+def env_wissen(*sleutels):
+    if ENV.exists():
+        regels = [r for r in ENV.read_text(encoding="utf-8").splitlines()
+                  if r.split("=", 1)[0].strip() not in sleutels]
+        ENV.write_text("\n".join(regels) + "\n", encoding="utf-8")
+        os.chmod(ENV, 0o600)
+
+
 def client():
     e = env_lezen()
     cid, geheim = e.get("DAISYCON_CLIENT_ID"), e.get("DAISYCON_CLIENT_SECRET")
@@ -81,12 +89,16 @@ def tokens_bewaren(t):
 
 
 def koppel():
-    e = env_lezen()
-    if not e.get("DAISYCON_CLIENT_ID"):
-        env_toevoegen("DAISYCON_CLIENT_ID", input("Plak de Client ID van de Daisycon-app en druk Enter: ").strip())
-    if not e.get("DAISYCON_CLIENT_SECRET"):
-        env_toevoegen("DAISYCON_CLIENT_SECRET", getpass.getpass("Plak de Client secret en druk Enter (je ziet niets verschijnen): ").strip())
-    cid, geheim = client()
+    # Altijd opnieuw vragen: een verkeerd bewaard secret is de meest voorkomende fout.
+    env_wissen("DAISYCON_CLIENT_ID", "DAISYCON_CLIENT_SECRET")
+    cid = input("Plak de Client ID van de app Artikelrobot (de code met streepjes) en druk Enter: ").strip()
+    while True:
+        geheim = getpass.getpass("Plak het Client secret en druk Enter (je ziet niets verschijnen): ").strip()
+        if geheim and geheim != cid and "*" not in geheim:
+            break
+        print("Dat is niet het secret. Klik in Daisycon op 'Genereer client secret', kopieer het nieuwe secret en plak dat.")
+    env_toevoegen("DAISYCON_CLIENT_ID", cid)
+    env_toevoegen("DAISYCON_CLIENT_SECRET", geheim)
 
     verifier = secrets.token_urlsafe(64)[:96]
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
@@ -96,13 +108,19 @@ def koppel():
     print("\n1. Open dit adres in je browser en log in bij Daisycon:\n")
     print(url)
     print("\n2. Kies het account en sta de koppeling toe.")
-    code = input("3. Daisycon toont daarna een code. Plak die hier en druk Enter: ").strip()
+    while True:
+        code = input("3. Daisycon toont daarna een code op het scherm. Kopieer die, plak hem hier en druk Enter: ").strip()
+        if code and code != cid:
+            break
+        print("Dat is de Client ID. Plak de code die Daisycon na het inloggen laat zien.")
 
     r = requests.post(f"{LOGIN}/access-token", data={
         "grant_type": "authorization_code", "redirect_uri": REDIRECT, "client_id": cid,
         "client_secret": geheim, "code": code, "code_verifier": verifier,
     }, timeout=30)
     if r.status_code != 200 or "refresh_token" not in r.text:
+        if "invalid_client" in r.text:
+            print("\nHet Client secret klopt niet. Maak in Daisycon een nieuw secret (Genereer client secret) en probeer het opnieuw.")
         sys.exit(f"Koppelen mislukt ({r.status_code}): {r.text[:300]}")
     tokens_bewaren(r.json())
     print("\nGekoppeld. De sleutels staan op deze server; ze worden elke nacht vernieuwd.")
