@@ -75,18 +75,43 @@ def bestaat(slug):
     return (ROOT / "artikelen" / f"{slug}.json").exists()
 
 
+def piekmaanden(d):
+    """Extra veld 'piek: 8' of 'piek: 4, 5' in ONDERWERPEN.md: de maanden waarin er het meest op gezocht wordt."""
+    for veld in d[4:]:
+        if veld.lower().startswith("piek:"):
+            return [int(x) for x in re.findall(r"\d+", veld) if 1 <= int(x) <= 12]
+    return []
+
+
+def seizoen(d, maand=None):
+    """'nu' als de piek binnen 0-2 maanden valt (dan voorrang), 'wacht' als het buiten het seizoen is, anders ''."""
+    pieken = piekmaanden(d)
+    if not pieken:
+        return ""
+    maand = maand or int(time.strftime("%m"))
+    return "nu" if any((p - maand) % 12 <= 2 for p in pieken) else "wacht"
+
+
 def kies(soort, slug=None):
     s = staat()
     if soort == "nieuw":
+        kandidaten = []
         for d in regels("ONDERWERPEN.md"):
             if len(d) < 4:
                 continue
             o = {"slug": d[0], "titel": d[1], "categorie": d[2], "zoekwoorden": d[3], "aanwijzing": ""}
             if slug and o["slug"] != slug:
                 continue
-            if not slug and (bestaat(o["slug"]) or s.get(sleutel(o["slug"]), 0) >= 2):
+            if slug:
+                return o
+            if bestaat(o["slug"]) or s.get(sleutel(o["slug"]), 0) >= 2:
                 continue
-            return o
+            kandidaten.append((seizoen(d), o))
+        # Eerst wat nu in het seizoen valt, dan de rest in volgorde; buiten het seizoen wacht.
+        for gewenst in ("nu", ""):
+            for sz, o in kandidaten:
+                if sz == gewenst:
+                    return o
     else:
         oud = {a["slug"]: a for a in json.loads(lees("wordpress/thema/inc/oud.json") or "[]")}
         for d in regels("HERZIEN.md"):
