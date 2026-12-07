@@ -93,6 +93,12 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 - AdSense: later, net als bij energieverstand. Dan is een door Google gecertificeerde cookiemelding nodig (bij Complianz een betaald pakket).
 - Kosten: de Claude-API, ruwweg een paar tientallen centen per nieuw artikel en minder per herziening. Deze site gebruikt de algemene sleutel; energieverstand heeft een eigen sleutel, dus de kosten van proudkids zijn in console.anthropic.com te zien als wat op de algemene sleutel staat. Hosting valt onder het Starter-pakket van mijn.host.
 
+## Volgende site (analyse 7 december 2026)
+
+- Uitgezocht met Daisycon, Ubersuggest, Keyword Planner en Google Trends. Beste kandidaat: private lease (naam privateleaseverstand.nl, nog niet geregistreerd). Tweede: uitvaartverzekering (uitvaartverzekeringgids.nl). Voor energieverstand: "energie vergelijken".
+- Advies: nog niet bouwen. In maart/april 2027 in Search Console en Daisycon kijken of energieverstand werkt; zo ja, dan private lease met dezelfde robot. Hosting regelt de eigenaar zelf (Starter-pakket bij mijn.host is vol).
+- Volledige analyse: Google Doc "Nieuwe sites - analyse uitvaart en private lease (7 december 2026)" in de Google Drive van de eigenaar.
+
 ## Open
 
 - Plan (7 december 2026, doel: binnen 6 maanden 2.000 à 5.000 bezoekers per week en de eerste inkomsten): 1) meten (Search Console in het weekoverzicht), 2) rekenhulpen bouwen (eerste: uitgerekende datum; daarna onder meer zwangerschapsweek, kinderopvangtoeslag, TOG-slaapzak, kinderfietsmaat, babynamen), 3) hoofdpagina per leeftijdsfase en automatische interne links, 4) wekelijks de artikelen op positie 8 tot 20 verbeteren, 5) betrouwbaarheid (werkwijzepagina, gestructureerde gegevens, snelheid), 6) links van andere sites, 7) nieuwsbrief en Pinterest, 8) prijstabellen en later AdSense. Risico: Google straft massaal geproduceerde AI-teksten; liever minder en beter, met tools die anderen niet hebben.
