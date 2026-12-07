@@ -11,7 +11,7 @@ Laatst bijgewerkt: 7 december 2026 (avond: advertentieplekken, links in bestaand
 - WordPress, sitetaal Nederlands, tijdzone Amsterdam, adressen in de vorm `/titel/`.
 - Thema: Proudkids 1.0.5 (bron in `wordpress/thema/`), live sinds 7 december 2026. Toont Daisycon-banners die de plugin aanlevert op vijf plekken (zie Geld). Heeft rekenhulpen: een alinea met alleen `[rekenhulp:naam]` in een artikel wordt een rekenhulp (`inc/rekenhulpen.php`, `assets/js/rekenhulpen.js`; rekent in de browser, slaat niets op). Nu: `uitgerekende-datum`.
 - Plugins: Proudkids – artikelen ophalen 1.5.0 (bron in `wordpress/plugin/`, live sinds 7 december 2026; kent brede en blokbanners; accepteert foto's van images.pexels.com en pixabay.com/get en haalt ze naar de eigen mediabibliotheek; haalt ook `banners.json` op), LiteSpeed Cache, Site Kit by Google, Complianz (cookiemelding), WP Consent API, Imunify Security.
-- Contact op de site: info@proudkids.nl. Geen naam, bedrijfsnaam, adres of KVK-nummer op de site: uitdrukkelijke wens van de eigenaar. In Complianz staat als eigenaar alleen "Proudkids" en als adres alleen "Nederland".
+- Contact op de site: info@proudkids.nl (mail komt aan, getest 7 december 2026). Geen naam, bedrijfsnaam, adres of KVK-nummer op de site: uitdrukkelijke wens van de eigenaar. In Complianz staat als eigenaar alleen "Proudkids" en als adres alleen "Nederland".
 - Medische disclaimer in de footer en de pagina "Geen medisch advies".
 - Mail van WordPress (zoals een wachtwoordreset) komt bij de eigenaar in de spam terecht.
 - Na een wijziging op de site: cache van LiteSpeed legen (LiteSpeed Cache > Toolbox > Alles opschonen).
@@ -102,7 +102,7 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 - Weekoverzicht waarschuwt nu onder "Let op" als de robot 3 dagen niets plaatste (tegoed op console.anthropic.com?) of als de Daisycon-koppeling 2 dagen niet is vernieuwd. Automatisch bijladen van tegoed kan de eigenaar zelf aanzetten in de Anthropic-console (betaalinstelling).
 - Oude TXT-record `google-site-verification=WxUCeujLx…` in de DNS mag weg (hoorde bij een ander Google-account).
 - Bing Webmaster Tools: aanmelden door Search Console te importeren.
-- Testen of mail aan info@proudkids.nl en mail@proudkids.nl aankomt.
+- Testen of mail aan mail@proudkids.nl aankomt (info@ werkt, getest 7 december 2026).
 - Op 7 en 8 december komen twee artikelen over zindelijkheid kort na elkaar (`s-nachts-zindelijk-worden` en `tijd-voor-zindelijkheid`). Nakijken of ze elkaar niet herhalen en naar elkaar verwijzen.
 
 ## De robot op de server
@@ -124,5 +124,5 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 
 - Of er kliks of verkopen via Daisycon binnenkomen. In Daisycon onder Statistieken; kliks van de homepage hebben sub-id `homepage`, uit artikelen `artikel`.
 - Hoe de productfeeds van Daisycon er precies uitzien: `daisycon.py` leest JSON en XML en zoekt per product naar titel, link en prijs. Na de eerste goedgekeurde campagne met een feed toont `daisycon.py debug` de feeds; daarna de eerste prijstabel nakijken op de site.
-- Of mail aan info@proudkids.nl en mail@proudkids.nl goed aankomt bij mijn.host.
+- Of mail aan mail@proudkids.nl goed aankomt bij mijn.host (info@ werkt).
 - Vanaf hier niet te zien: of de cron-regels op de server nog zo staan (`crontab -l | grep artikelrobot`) en of er al een eigen `ANTHROPIC_API_KEY_PROUDKIDS` in `.env` staat.
