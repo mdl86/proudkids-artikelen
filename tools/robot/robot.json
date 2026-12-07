@@ -42,6 +42,40 @@
     "BE"
   ],
   "daisycon_banner_voorkeur": [
-    1810680
-  ]
+    {
+      "id": 1810680,
+      "tot": "2026-12-31",
+      "waarom": "kerstbanner Mijn Hummeltje, actie loopt de hele maand december"
+    }
+  ],
+  "daisycon_categorieen": [
+    34
+  ],
+  "daisycon_aanmelden_per_week": 3,
+  "daisycon_blokkade": [
+    "temu",
+    "aliexpress",
+    "voghion",
+    "dealrunner",
+    "cheaptickets",
+    "lotana",
+    "spartoo",
+    "supra bazar",
+    "fietsparadijs",
+    "fietstas",
+    "productpine",
+    "pharmamarket",
+    "disney"
+  ],
+  "daisycon_aliassen": {
+    "Lake Resort & Safari Resort Beekse Bergen": [
+      "Beekse Bergen"
+    ],
+    "Dierenbos Vakantiepark - Libema": [
+      "Dierenbos"
+    ],
+    "Ilovespeelgoed.nl": [
+      "Ilovespeelgoed"
+    ]
+  }
 }

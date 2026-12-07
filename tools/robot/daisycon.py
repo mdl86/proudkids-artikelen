@@ -176,6 +176,12 @@ class Api:
             raise RuntimeError(f"{pad}: {r.status_code} {r.text[:200]}")
         return r.json()
 
+    def post(self, pad, **params):
+        r = self.s.post(API + pad, params=params, timeout=60)
+        if r.status_code not in (200, 201, 204):
+            raise RuntimeError(f"{pad}: {r.status_code} {r.text[:200]}")
+        return r.json() if r.text.strip() else {}
+
     def alles(self, pad, **params):
         uit, pagina = [], 1
         while pagina <= 50:
@@ -276,8 +282,11 @@ def ophalen(api, pid, site_url, landen=("NL", "BE"), voorkeur=()):
         per_programma.setdefault(si, klik)
         b, h = int(ad.get("width") or 0), int(ad.get("height") or 0)
         beeld = netjes(ad.get("ad_url"), mid, "homepage")
-        if beeld.startswith("https://") and str(ad.get("type", "")).startswith("image/") and b >= 600 and h and b / h >= 3:
-            banners.append({"programma_id": si, "advertentie_id": int(ad.get("id") or 0), "link": netjes(ad.get("click_url"), mid, "homepage"),
+        vorm = ("breed" if b >= 600 and h and b / h >= 3 else
+                "blok" if 250 <= b <= 336 and 200 <= h <= 300 else "")
+        if vorm and beeld.startswith("https://") and str(ad.get("type", "")).startswith("image/"):
+            banners.append({"programma_id": si, "advertentie_id": int(ad.get("id") or 0), "vorm": vorm,
+                            "link": netjes(ad.get("click_url"), mid, "homepage"),
                             "beeld": beeld, "breedte": b, "hoogte": h,
                             "bijgewerkt": ad.get("last_modified") or ""})
 
@@ -300,11 +309,14 @@ def ophalen(api, pid, site_url, landen=("NL", "BE"), voorkeur=()):
         programmas.append({"id": si, "naam": naam, "winkel": p.get("display_url") or "", "link": klik})
     namen = {p["id"]: p["naam"] for p in programmas}
     banners = [dict(b, programma=namen[b["programma_id"]]) for b in banners if b["programma_id"] in namen]
-    # Per campagne één banner: de nieuwste, en bij gelijke datum de breedte die het dichtst bij 960 ligt.
+    # Per campagne en per vorm één banner: een voorkeursbanner, anders de nieuwste, dan de maat die het best past
+    # (breed: zo dicht mogelijk bij 960 breed; blok: zo dicht mogelijk bij 300x250).
+    def maat(b):
+        return -abs(b["breedte"] - 960) if b["vorm"] == "breed" else -abs(b["breedte"] - 300) - abs(b["hoogte"] - 250)
     beste = {}
-    for b in sorted(banners, key=lambda b: (b["advertentie_id"] in voorkeur, b["bijgewerkt"], -abs(b["breedte"] - 960)), reverse=True):
-        beste.setdefault(b["programma_id"], b)
-    banners = sorted(beste.values(), key=lambda b: b["programma"])
+    for b in sorted(banners, key=lambda b: (b["advertentie_id"] in voorkeur, b["bijgewerkt"], maat(b)), reverse=True):
+        beste.setdefault((b["programma_id"], b["vorm"]), b)
+    banners = sorted(beste.values(), key=lambda b: (b["vorm"], b["programma"]))
     m["_feeds"] = productfeeds(api, pid, mid, {p["id"]: p["naam"] for p in programmas})
     return m, programmas, banners
 
@@ -512,6 +524,133 @@ def prijzen_bijwerken(map_, feeds, naam):
         index_pad.write_text(json.dumps(index, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
+# ---------- affiliatelinks bij bestaande vermeldingen ----------
+
+def winkelnamen(programma, cfg):
+    """Namen waaronder een winkel in een tekst kan staan: de naam zonder landcode, plus eigen aliassen uit robot.json."""
+    import re
+    kaal = re.sub(r"\s*\([^)]*\)", "", programma["naam"]).strip()
+    namen = [kaal] + list(cfg.get("daisycon_aliassen", {}).get(programma["naam"], []))
+    return [n for n in dict.fromkeys(namen) if len(n) >= 4]
+
+
+def links_in_artikelen(map_, programmas, cfg, naam):
+    """Zet een affiliatelink op de eerste vermelding van een goedgekeurde winkel in de lopende tekst (REDACTIE.md:
+    alleen waar de winkel al genoemd wordt, hooguit 3 per artikel, niet in 'In het kort', koppen of bronnen) en haalt
+    links weg van campagnes die niet meer in AFFILIATE.md staan. Geen AI: alleen bestaande woorden worden een link."""
+    import re
+    from html import escape
+    toegestaan = {p["link"] for p in programmas}
+    index_pad = map_ / "index.json"
+    index = json.loads(index_pad.read_text(encoding="utf-8"))
+    gewijzigd = 0
+    for pad in sorted((map_ / "artikelen").glob("*.json")):
+        art = json.loads(pad.read_text(encoding="utf-8"))
+        if art.get("status") != "publish":
+            continue
+        inhoud = oud = art["inhoud"]
+        # 1. verouderde affiliatelinks (buiten de prijstabel) weer gewone tekst maken
+        prijs = re.search(re.escape(P_BEGIN) + ".*?" + re.escape(P_EIND), inhoud, re.S)
+        def ontkoppel(m):
+            if prijs and prijs.start() <= m.start() < prijs.end():
+                return m.group(0)
+            href = m.group(1).replace("&amp;", "&")
+            return m.group(0) if href in toegestaan else m.group(2)
+        inhoud = re.sub(r'<a href="([^"]+)" rel="sponsored nofollow"[^>]*>(.*?)</a>', ontkoppel, inhoud, flags=re.S)
+        # 2. nieuwe links op bestaande vermeldingen
+        bestaand = len(re.findall(r'rel="sponsored nofollow"', re.sub(re.escape(P_BEGIN) + ".*?" + re.escape(P_EIND), "", inhoud, flags=re.S)))
+        for p in programmas:
+            if bestaand >= 3 or p["link"] in inhoud.replace("&amp;", "&"):
+                continue
+            # Plekken waar geen link mag komen: In het kort, bronnen, prijstabel, koppen, samenvattingen en bestaande links.
+            verboden = []
+            for patroon in (r'<div class="wp-block-group ev-kort">.*?<!-- /wp:group -->',
+                            r'<div class="wp-block-group ev-bronnen">.*?<!-- /wp:group -->',
+                            re.escape(P_BEGIN) + ".*?" + re.escape(P_EIND),
+                            r"<h[1-6][^>]*>.*?</h[1-6]>", r"<summary>.*?</summary>", r"<a\b[^>]*>.*?</a>", r"<[^>]+>"):
+                verboden += [(m.start(), m.end()) for m in re.finditer(patroon, inhoud, re.S)]
+            for n in winkelnamen(p, cfg):
+                for m in re.finditer(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", inhoud):
+                    if any(a <= m.start() < b for a, b in verboden):
+                        continue
+                    open_ = max(inhoud.rfind("<p", 0, m.start()), inhoud.rfind("<li", 0, m.start()),
+                                inhoud.rfind("<td", 0, m.start()))
+                    dicht = max(inhoud.rfind("</p>", 0, m.start()), inhoud.rfind("</li>", 0, m.start()),
+                                inhoud.rfind("</td>", 0, m.start()))
+                    if open_ <= dicht:  # alleen in lopende tekst
+                        continue
+                    link = f'<a href="{escape(p["link"])}" rel="sponsored nofollow">{m.group(0)}</a>'
+                    inhoud = inhoud[:m.start()] + link + inhoud[m.end():]
+                    bestaand += 1
+                    log(f"{naam}: link naar {p['naam']} in {art['slug']}")
+                    break
+                else:
+                    continue
+                break
+        if inhoud != oud:
+            art["inhoud"] = inhoud
+            art["versie"] = int(art.get("versie", 1)) + 1
+            pad.write_text(json.dumps(art, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            for r in index:
+                if r.get("slug") == art["slug"]:
+                    r["versie"] = art["versie"]
+            gewijzigd += 1
+    if gewijzigd:
+        index_pad.write_text(json.dumps(index, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+# ---------- automatisch aanmelden bij passende campagnes ----------
+
+AANGEMELD = MAP / "daisycon-aangemeld.json"
+
+
+def aanmelden(api, pid, mid, cfg, naam):
+    """Meldt de site op maandag aan bij hooguit `daisycon_aanmelden_per_week` nieuwe campagnes uit de categorieën in
+    robot.json (`daisycon_categorieen`), alleen NL/BE en niet op de blokkadelijst. Campagnes met extra voorwaarden
+    weigert Daisycon via de API; die blijven voor de eigenaar. Alles komt in het weekoverzicht."""
+    categorieen = cfg.get("daisycon_categorieen") or []
+    aantal = int(cfg.get("daisycon_aanmelden_per_week", 0))
+    if not categorieen or not aantal or time.strftime("%u") != "1":
+        return
+    blokkade = [b.lower() for b in cfg.get("daisycon_blokkade", [])]
+    landen = tuple(cfg.get("daisycon_landen", ["NL", "BE"]))
+    al = set()
+    for a in api.alles(f"/publishers/{pid}/media/{mid}/subscriptions"):
+        for i in a.get("program_ids") or []:
+            try:
+                al.add(int(i))
+            except (TypeError, ValueError):
+                pass
+    geschiedenis = json.loads(AANGEMELD.read_text(encoding="utf-8")) if AANGEMELD.exists() else []
+    al |= {g["id"] for g in geschiedenis if g.get("site") == naam}
+    kandidaten = []
+    for c in categorieen:
+        for p in api.alles(f"/publishers/{pid}/programs", category_id=c, media_id=mid):
+            try:
+                pid_ = int(p.get("id") or 0)
+            except (TypeError, ValueError):
+                continue
+            pnaam = str(p.get("name") or "")
+            if (not pid_ or pid_ in al or str(p.get("status") or "active").lower() not in ("active", "1")
+                    or not voor_land(pnaam, p.get("display_url") or "", landen)
+                    or any(b in pnaam.lower() for b in blokkade)):
+                continue
+            kandidaten.append((float(p.get("score") or 0) if not isinstance(p.get("score"), dict) else 0, pid_, pnaam))
+    gedaan = 0
+    for _, pid_, pnaam in sorted(kandidaten, reverse=True):
+        if gedaan >= aantal:
+            break
+        try:
+            api.post(f"/publishers/{pid}/programs/{pid_}/subscriptions/{mid}")
+            uitslag = "aangemeld"
+            gedaan += 1
+        except RuntimeError as fout:
+            uitslag = f"niet gelukt ({str(fout)[:80]})"
+        geschiedenis.append({"site": naam, "id": pid_, "naam": pnaam, "datum": time.strftime("%Y-%m-%d"), "uitslag": uitslag})
+        log(f"{naam}: aanmelden bij {pnaam}: {uitslag}")
+    AANGEMELD.write_text(json.dumps(geschiedenis, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 def git(map_, *args):
     return subprocess.run(["git", "-C", str(map_), *args], capture_output=True, text=True)
 
@@ -528,8 +667,10 @@ def bijwerken(alleen_kijken=False):
         cfg = json.loads((map_ / "tools/robot/robot.json").read_text(encoding="utf-8"))
         site = cfg["site"]
         try:
-            m, programmas, banners = ophalen(api, pid, site, tuple(cfg.get("daisycon_landen", ["NL", "BE"])),
-                                             tuple(cfg.get("daisycon_banner_voorkeur", [])))
+            vandaag = time.strftime("%Y-%m-%d")
+            voorkeur = tuple(v["id"] if isinstance(v, dict) else v for v in cfg.get("daisycon_banner_voorkeur", [])
+                             if not isinstance(v, dict) or str(v.get("tot", "9999")) >= vandaag)
+            m, programmas, banners = ophalen(api, pid, site, tuple(cfg.get("daisycon_landen", ["NL", "BE"])), voorkeur)
         except RuntimeError as fout:
             log(f"{naam}: FOUT {fout}")
             continue
@@ -539,7 +680,8 @@ def bijwerken(alleen_kijken=False):
         if not is_goedgekeurd(m.get("approval_status")) and not programmas:
             log(f"{naam}: media nog niet goedgekeurd door Daisycon ({m.get('approval_status')})")
             continue
-        log(f"{naam}: {len(programmas)} campagnes, {len(banners)} brede banners")
+        log(f"{naam}: {len(programmas)} campagnes, {sum(b['vorm'] == 'breed' for b in banners)} brede en "
+            f"{sum(b['vorm'] == 'blok' for b in banners)} blokbanners")
         for p in programmas:
             log(f"  {p['naam']} ({p['winkel']})")
         if alleen_kijken:
@@ -555,6 +697,14 @@ def bijwerken(alleen_kijken=False):
             prijzen_bijwerken(map_, m.get("_feeds") or [], naam)
         except Exception as fout:  # prijzen mogen de rest nooit tegenhouden
             log(f"{naam}: prijzen bijwerken mislukt: {fout.__class__.__name__}: {str(fout)[:150]}")
+        try:
+            links_in_artikelen(map_, programmas, cfg, naam)
+        except Exception as fout:
+            log(f"{naam}: links in artikelen mislukt: {fout.__class__.__name__}: {str(fout)[:150]}")
+        try:
+            aanmelden(api, pid, m["id"], cfg, naam)
+        except Exception as fout:
+            log(f"{naam}: aanmelden mislukt: {fout.__class__.__name__}: {str(fout)[:150]}")
         git(map_, "add", "AFFILIATE.md", "banners.json", "artikelen", "index.json")
         if git(map_, "diff", "--cached", "--quiet").returncode == 0:
             log(f"{naam}: niets veranderd")
@@ -648,6 +798,23 @@ def rapport():
     start = eind - datetime.timedelta(days=6)
     jaar, week, _ = eind.isocalendar()
     regels = [f"# Weekoverzicht week {week} ({start:%-d-%-m} t/m {eind:%-d-%-m-%Y})", ""]
+    let_op = []
+    if TOKENS.exists() and time.time() - TOKENS.stat().st_mtime > 2 * 86400:
+        let_op.append("De Daisycon-koppeling is al meer dan 2 dagen niet vernieuwd. Kijk in ~/artikelrobot/logs/daisycon.log; "
+                      "na 30 dagen moet je opnieuw koppelen (daisycon.py koppel).")
+    for naam in SITES:
+        if (MAP / naam / ".git").exists():
+            laatst = git(MAP / naam, "log", "-1", "--author=Redactie", "--grep=^Artikel:", "--format=%ct").stdout.strip()
+            if laatst and time.time() - int(laatst) > 3 * 86400:
+                let_op.append(f"De robot heeft voor {naam} al {int((time.time() - int(laatst)) / 86400)} dagen niets geplaatst. "
+                              "Kijk of er nog tegoed is op console.anthropic.com en lees ~/artikelrobot/logs/" + naam + ".log.")
+    if let_op:
+        regels += ["## Let op", ""] + [f"- {r}" for r in let_op] + [""]
+    if AANGEMELD.exists():
+        deze_week = [g for g in json.loads(AANGEMELD.read_text(encoding="utf-8")) if g.get("datum", "") >= str(start)]
+        if deze_week:
+            regels += ["## Automatisch aangemeld bij Daisycon", ""] + \
+                      [f"- {g['site']}: {g['naam']} ({g['uitslag']}, {g['datum']})" for g in deze_week] + [""]
     for naam in SITES:
         map_ = MAP / naam
         if not (map_ / ".git").exists():
