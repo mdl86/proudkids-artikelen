@@ -194,12 +194,16 @@ def domein(url):
 
 
 def zoek_media(api, pid, site_url):
+    """Alle media van deze site, de actieve en goedgekeurde eerst."""
     d = domein(site_url)
+    gevonden = []
     for m in api.alles(f"/publishers/{pid}/media"):
         velden = " ".join(str(m.get(k) or "") for k in ("location", "name")).lower()
         if d in velden or d.split(".")[0] in velden.replace(" ", ""):
-            return m
-    return None
+            gevonden.append(m)
+    gevonden.sort(key=lambda m: (str(m.get("status")).lower() != "active",
+                                 not is_goedgekeurd(m.get("approval_status")), -int(m.get("id") or 0)))
+    return gevonden
 
 
 def is_goedgekeurd(status):
@@ -208,12 +212,20 @@ def is_goedgekeurd(status):
 
 def ophalen(api, pid, site_url):
     """Geeft (media, programma's, banners) of (media/None, None, None) als er (nog) niets is."""
-    m = zoek_media(api, pid, site_url)
-    if not m:
+    kandidaten = zoek_media(api, pid, site_url)
+    if not kandidaten:
         return None, None, None
+    m, abonnementen = kandidaten[0], None
+    for k in kandidaten:
+        try:
+            abonnementen = api.alles(f"/publishers/{pid}/media/{k['id']}/subscriptions")
+            m = k
+            break
+        except RuntimeError as fout:
+            log(f"{domein(site_url)}: media {k['id']} overgeslagen ({k.get('status')}, {k.get('approval_status')}): {str(fout)[:80]}")
+    if abonnementen is None:
+        return m, [], []
     mid = m["id"]
-
-    abonnementen = api.alles(f"/publishers/{pid}/media/{mid}/subscriptions")
     statussen = sorted({str(a.get("status")) for a in abonnementen})
     goed = set()
     for a in abonnementen:
