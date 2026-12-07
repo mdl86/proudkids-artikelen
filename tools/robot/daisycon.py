@@ -114,13 +114,18 @@ def koppel():
             break
         print("Dat is de Client ID. Plak de code die Daisycon na het inloggen laat zien.")
 
-    r = requests.post(f"{LOGIN}/access-token", data={
-        "grant_type": "authorization_code", "redirect_uri": REDIRECT, "client_id": cid,
-        "client_secret": geheim, "code": code, "code_verifier": verifier,
-    }, timeout=30)
+    gegevens = {"grant_type": "authorization_code", "redirect_uri": REDIRECT, "client_id": cid,
+                "client_secret": geheim, "code": code, "code_verifier": verifier}
+    r = requests.post(f"{LOGIN}/access-token", data=gegevens, timeout=30)
+    if r.status_code == 401 and "invalid_client" in r.text:
+        # Bij PKCE accepteert Daisycon de koppeling mogelijk ook zonder secret.
+        r = requests.post(f"{LOGIN}/access-token", data={k: v for k, v in gegevens.items() if k != "client_secret"}, timeout=30)
+        if r.status_code == 200 and "refresh_token" in r.text:
+            env_wissen("DAISYCON_CLIENT_SECRET")
+            env_toevoegen("DAISYCON_CLIENT_SECRET", "-")
     if r.status_code != 200 or "refresh_token" not in r.text:
         if "invalid_client" in r.text:
-            print("\nHet Client secret klopt niet. Maak in Daisycon een nieuw secret (Genereer client secret) en probeer het opnieuw.")
+            print("\nHet Client secret klopt niet. In Daisycon: Genereer client secret, daarna rechtsonder op Opslaan klikken, en dan dat secret plakken.")
         sys.exit(f"Koppelen mislukt ({r.status_code}): {r.text[:300]}")
     tokens_bewaren(r.json())
     print("\nGekoppeld. De sleutels staan op deze server; ze worden elke nacht vernieuwd.")
@@ -134,10 +139,11 @@ def token():
     if time.time() - t.get("bewaard_op", 0) < 25 * 60:
         return t["access_token"]
     cid, geheim = client()
-    r = requests.post(f"{LOGIN}/access-token", data={
-        "grant_type": "refresh_token", "client_id": cid, "client_secret": geheim,
-        "refresh_token": t["refresh_token"], "redirect_uri": REDIRECT,
-    }, timeout=30)
+    gegevens = {"grant_type": "refresh_token", "client_id": cid, "client_secret": geheim,
+                "refresh_token": t["refresh_token"], "redirect_uri": REDIRECT}
+    if geheim == "-":
+        del gegevens["client_secret"]
+    r = requests.post(f"{LOGIN}/access-token", data=gegevens, timeout=30)
     if r.status_code != 200 or "refresh_token" not in r.text:
         log(f"FOUT vernieuwen token ({r.status_code}): {r.text[:200]}. Opnieuw koppelen: daisycon.py koppel")
         sys.exit(1)
