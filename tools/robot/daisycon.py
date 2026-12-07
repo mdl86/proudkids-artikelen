@@ -206,6 +206,18 @@ def zoek_media(api, pid, site_url):
     return gevonden
 
 
+def netjes(url, mid, plek):
+    """Daisycon geeft //host/...-adressen met invulplekken; maak er een volledig https-adres van."""
+    url = (url or "").replace("&amp;", "&").strip()
+    if url.startswith("//"):
+        url = "https:" + url
+    for ph in ("#MEDIA_ID#", "%23MEDIA_ID%23"):
+        url = url.replace(ph, str(mid))
+    for ph in ("#SUB_ID#", "%23SUB_ID%23"):
+        url = url.replace(ph, plek)
+    return url if "#" not in url else ""
+
+
 def is_goedgekeurd(status):
     return str(status or "").lower() in ("approved", "active", "goedgekeurd", "1")
 
@@ -242,9 +254,7 @@ def ophalen(api, pid, site_url):
                              media_id=mid, placeholder_media_id=mid)
     per_programma, banners = {}, []
     for ad in advertenties:
-        klik = (ad.get("click_url") or "").replace("&amp;", "&")
-        for ph in ("#MEDIA_ID#", "{media_id}", "%23MEDIA_ID%23"):
-            klik = klik.replace(ph, str(mid))
+        klik = netjes(ad.get("click_url"), mid, "artikel")
         q = parse_qs(urlparse(klik).query)
         try:
             si = int(q.get("si", ["0"])[0])
@@ -253,9 +263,11 @@ def ophalen(api, pid, site_url):
         if not klik.startswith("https://") or q.get("wi", [""])[0] != str(mid) or (goed and si not in goed):
             continue
         per_programma.setdefault(si, klik)
-        b, h, beeld = int(ad.get("width") or 0), int(ad.get("height") or 0), ad.get("ad_url") or ""
-        if beeld.startswith("https://") and b >= 600 and h and b / h >= 3:
-            banners.append({"programma_id": si, "link": klik, "beeld": beeld, "breedte": b, "hoogte": h,
+        b, h = int(ad.get("width") or 0), int(ad.get("height") or 0)
+        beeld = netjes(ad.get("ad_url"), mid, "homepage")
+        if beeld.startswith("https://") and str(ad.get("type", "")).startswith("image/") and b >= 600 and h and b / h >= 3:
+            banners.append({"programma_id": si, "link": netjes(ad.get("click_url"), mid, "homepage"),
+                            "beeld": beeld, "breedte": b, "hoogte": h,
                             "bijgewerkt": ad.get("last_modified") or ""})
 
     programmas = []
@@ -274,7 +286,11 @@ def ophalen(api, pid, site_url):
         programmas.append({"id": si, "naam": naam, "winkel": p.get("display_url") or "", "link": klik})
     namen = {p["id"]: p["naam"] for p in programmas}
     banners = [dict(b, programma=namen[b["programma_id"]]) for b in banners if b["programma_id"] in namen]
-    banners.sort(key=lambda b: (b["programma"], -b["breedte"], b["beeld"]))
+    # Per campagne één banner: de nieuwste, en bij gelijke datum de breedte die het dichtst bij 960 ligt.
+    beste = {}
+    for b in sorted(banners, key=lambda b: (b["bijgewerkt"], -abs(b["breedte"] - 960)), reverse=True):
+        beste.setdefault(b["programma_id"], b)
+    banners = sorted(beste.values(), key=lambda b: b["programma"])
     return m, programmas, banners
 
 
@@ -352,7 +368,7 @@ def debug():
             continue
         site = json.loads((map_ / "tools/robot/robot.json").read_text(encoding="utf-8"))["site"]
         kand = zoek_media(api, pid, site)
-        if not kand or str(kand[0].get("status")).lower() != "active":
+        if not kand or not is_goedgekeurd(kand[0].get("approval_status")):
             continue
         mid = kand[0]["id"]
         sub = api.alles(f"/publishers/{pid}/media/{mid}/subscriptions")
