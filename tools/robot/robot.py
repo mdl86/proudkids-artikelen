@@ -506,7 +506,14 @@ def fotos_aanvullen(proef=False, hoeveel=None):
         if len(gedaan) >= hoeveel:
             break
         art = json.loads(p.read_text(encoding="utf-8"))
-        if art.get("beeld") or art.get("status") == "draft":
+        if art.get("beeld") or art.get("beeld_eigen") or art.get("status") == "draft":
+            continue
+        try:  # Heeft het artikel op de site al een eigen foto (bijvoorbeeld van de oude site)? Dan niet vervangen.
+            r = requests.get(CFG["site"].rstrip("/") + "/wp-json/wp/v2/posts", timeout=20,
+                             params={"slug": p.stem, "_fields": "featured_media"})
+            if r.status_code != 200 or any(x.get("featured_media") for x in r.json()):
+                continue
+        except (requests.RequestException, ValueError):
             continue
         try:
             r = vraag(CFG["model_klein"], "Geef drie verschillende Engelse zoektermen (elk 2 tot 4 woorden) waarmee je op "
