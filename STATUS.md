@@ -72,7 +72,7 @@ Foto's: nieuwe artikelen krijgen de standaardillustratie (zie Open).
 ## Geld
 
 - Nog geen inkomsten. `AFFILIATE.md` is leeg, dus er staan geen affiliatelinks in artikelen.
-- Daisycon: account met developer-app "Artikelrobot" (aangemaakt 7 december 2026; rechten: statistieken, campagnes, materiaal, product search; redirect `https://login.daisycon.com/oauth/cli`). Media proudkids.nl heeft id 420918.
+- Daisycon: account met developer-app "Artikelrobot" (aangemaakt 7 december 2026; rechten: statistieken, campagnes, materiaal; "Product search" is eruit gehaald omdat de gebruiker dat recht niet heeft en alleen Daisycon het kan toekennen; redirect `https://login.daisycon.com/oauth/cli`). Media proudkids.nl heeft id 420918.
 - `tools/robot/daisycon.py` draait elke nacht op de server en zet de goedgekeurde campagnes in `AFFILIATE.md` (tussen de daisycon-markeringen) en de brede banners in `banners.json`, en pusht. Zo komen goedgekeurde links vanzelf beschikbaar voor de artikelen, en verdwijnen ze als een campagne stopt.
 - Banner op de homepage: de plugin leest `banners.json` (alleen links van de vorm `https://<host>/c/?…` en beelden van static-dscn.net) en toont één banner per dag, op volle breedte, boven "Zo werken wij", met "Advertentie" erboven. Live sinds 7 december 2026. Tot de eerste nachtelijke run staat in `banners.json` met de hand de banner van campagne 16616 (kerstactie "de hele maand december").
 - Meer adverteerders: in Daisycon aanmelden voor campagnes die bij de site passen (kinderwagens, autostoelen, babykamer, speelgoed). Na goedkeuring komen ze vanzelf in `AFFILIATE.md`. Eventueel later ook Awin of Impact (die links met de hand onder de markeringen).
@@ -83,7 +83,7 @@ Foto's: nieuwe artikelen krijgen de standaardillustratie (zie Open).
 
 - Aanmelden voor meer Daisycon-campagnes die bij de site passen.
 - Begin januari: kijken of de kerstbanner van campagne 16616 is vervangen (gebeurt vanzelf als Daisycon het materiaal aanpast).
-- Daisycon koppelen op de server: de eigenaar draait het installatiescript nog een keer; dat vraagt de Client ID en het secret van de app "Artikelrobot" en een inlog bij Daisycon. Daarna de eerste run nakijken in `~/artikelrobot/logs/daisycon.log` (of `daisycon.py test`).
+- Daisycon koppelen op de server (twee pogingen op 7 december mislukt: eerst een verkeerd secret, daarna ontbrekende rechten, inmiddels opgelost). Op de server: `git -C ~/artikelrobot/proudkids pull -q --rebase origin main && ~/artikelrobot/venv/bin/python ~/artikelrobot/proudkids/tools/robot/daisycon.py koppel`. Het vraagt de Client ID, een vers gegenereerd Client secret (Daisycon toont het secret maar één keer) en de code die Daisycon na 'Grant access' toont. Daarna de eerste run nakijken in `~/artikelrobot/logs/daisycon.log` (of `daisycon.py test`).
 - Foto's bij nieuwe artikelen: Pexels geeft geen nieuwe API-sleutels uit, dus nieuwe artikelen krijgen de standaardillustratie. Mogelijk alternatief: Pixabay (vergt een aanpassing van plugin en robot).
 - Sitemap in Search Console nakijken (werd hij na de verhuizing gelezen?).
 - Oude TXT-record `google-site-verification=WxUCeujLx…` in de DNS mag weg (hoorde bij een ander Google-account).

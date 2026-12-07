@@ -236,7 +236,8 @@ def ophalen(api, pid, site_url):
             p = {}
         if isinstance(p, list):
             p = p[0] if p else {}
-        if p.get("status") and str(p["status"]).lower() not in ("active", "1"):
+        if str(p.get("status") or "").lower() in ("inactive", "paused", "stopped", "closed", "ended", "0"):
+            log(f"programma {si} overgeslagen: status {p.get('status')}")
             continue
         naam = (p.get("name") or f"Programma {si}").replace("|", "/").strip()
         programmas.append({"id": si, "naam": naam, "winkel": p.get("display_url") or "", "link": klik})
