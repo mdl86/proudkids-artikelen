@@ -449,6 +449,53 @@ def pushen(o, titel, extra=()):
     return False
 
 
+def fotos_aanvullen(proef=False, hoeveel=None):
+    """Geeft artikelen die nog geen foto hebben alsnog een foto (Pixabay of Pexels). Hooguit `foto_aanvullen_per_run`
+    per run (standaard 4), zodat het rustig gaat. De plugin haalt de foto daarna naar de eigen mediabibliotheek."""
+    if not (CFG.get("foto_zoeken") and (os.environ.get("PEXELS_API_KEY") or os.environ.get("PIXABAY_API_KEY"))):
+        return
+    hoeveel = hoeveel or int(CFG.get("foto_aanvullen_per_run", 4))
+    index_pad = ROOT / "index.json"
+    gedaan = []
+    for p in sorted((ROOT / "artikelen").glob("*.json")):
+        if len(gedaan) >= hoeveel:
+            break
+        art = json.loads(p.read_text(encoding="utf-8"))
+        if art.get("beeld") or art.get("status") == "draft":
+            continue
+        try:
+            r = vraag(CFG["model_klein"], "Geef 2 tot 4 Engelse woorden waarmee je op een stockfotosite een rustige, "
+                      "passende foto vindt bij dit artikel. Geen merknamen, geen tekst in beeld. Alleen de woorden.",
+                      [{"role": "user", "content": art.get("titel", "") + "\n" + art.get("samenvatting", "")}],
+                      max_tokens=50, naam="foto")
+            term = "".join(b.text for b in r.content if b.type == "text").strip().strip('"').strip(".")[:60]
+        except Exception as e:
+            log(f"foto aanvullen: zoekterm mislukt ({e.__class__.__name__})")
+            return
+        beeld, alt = foto(term or art.get("titel", ""), p.stem)
+        if not beeld:
+            log(f"foto aanvullen: geen foto gevonden voor {p.stem} ({term})")
+            continue
+        art["beeld"], art["beeld_alt"] = beeld, alt
+        art["versie"] = int(art.get("versie", 1)) + 1
+        p.write_text(json.dumps(art, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        index = json.loads(index_pad.read_text(encoding="utf-8"))
+        for regel in index:
+            if regel.get("slug") == p.stem:
+                regel["versie"] = art["versie"]
+        index_pad.write_text(json.dumps(index, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        gedaan.append(p.stem)
+        log(f"foto aanvullen: {p.stem} ({term}): {alt}")
+    if gedaan and not proef:
+        git("add", "index.json", *[f"artikelen/{s}.json" for s in gedaan])
+        git("commit", "-m", "Foto: " + ", ".join(gedaan))
+        for _ in range(2):
+            git("pull", "--rebase", "-q", "origin", "main")
+            if git("push", "-q", "origin", "main").returncode == 0:
+                break
+            time.sleep(10)
+
+
 def kosten():
     t_in = sum(v[2] for v in verbruik)
     t_cache = sum(v[3] for v in verbruik)
@@ -458,13 +505,19 @@ def kosten():
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("soort", choices=["nieuw", "herzien", "bijwerken"])
+    p.add_argument("soort", choices=["nieuw", "herzien", "bijwerken", "fotos"])
     p.add_argument("--slug")
     p.add_argument("--proef", action="store_true", help="niet committen of pushen")
     a = p.parse_args()
 
     if not a.proef:
         git("pull", "--rebase", "-q", "origin", "main")
+    if a.soort == "fotos":
+        return fotos_aanvullen(a.proef, 50)
+    try:
+        fotos_aanvullen(a.proef)
+    except Exception as e:
+        log(f"foto aanvullen mislukt ({e.__class__.__name__}: {str(e)[:100]})")
     if a.soort == "bijwerken":
         return bijwerken(a)
     o = kies(a.soort, a.slug)
