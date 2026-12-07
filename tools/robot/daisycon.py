@@ -218,11 +218,21 @@ def netjes(url, mid, plek):
     return url if "#" not in url else ""
 
 
+def voor_land(naam, winkel, landen):
+    """(NL) of (BE) in de naam, of een .nl/.be-winkel. Zonder landcode in de naam: op de winkel afgaan."""
+    import re
+    codes = re.findall(r"\(([A-Z]{2}(?:/[A-Z]{2})*)\)", naam)
+    if codes:
+        return any(c in landen for groep in codes for c in groep.split("/"))
+    tld = domein(winkel).rsplit(".", 1)[-1].upper() if winkel else ""
+    return tld in landen or len(tld) != 2  # .com, .eu en dergelijke tellen mee (zoals bol.com); buitenlandse landextensies niet
+
+
 def is_goedgekeurd(status):
     return str(status or "").lower() in ("approved", "active", "goedgekeurd", "1")
 
 
-def ophalen(api, pid, site_url):
+def ophalen(api, pid, site_url, landen=("NL", "BE"), voorkeur=()):
     """Geeft (media, programma's, banners) of (media/None, None, None) als er (nog) niets is."""
     kandidaten = zoek_media(api, pid, site_url)
     if not kandidaten:
@@ -266,7 +276,7 @@ def ophalen(api, pid, site_url):
         b, h = int(ad.get("width") or 0), int(ad.get("height") or 0)
         beeld = netjes(ad.get("ad_url"), mid, "homepage")
         if beeld.startswith("https://") and str(ad.get("type", "")).startswith("image/") and b >= 600 and h and b / h >= 3:
-            banners.append({"programma_id": si, "link": netjes(ad.get("click_url"), mid, "homepage"),
+            banners.append({"programma_id": si, "advertentie_id": int(ad.get("id") or 0), "link": netjes(ad.get("click_url"), mid, "homepage"),
                             "beeld": beeld, "breedte": b, "hoogte": h,
                             "bijgewerkt": ad.get("last_modified") or ""})
 
@@ -283,12 +293,15 @@ def ophalen(api, pid, site_url):
             log(f"programma {si} overgeslagen: status {p.get('status')}")
             continue
         naam = (p.get("name") or f"Programma {si}").replace("|", "/").strip()
+        if not voor_land(naam, p.get("display_url") or "", landen):
+            log(f"  overgeslagen (ander land): {naam}")
+            continue
         programmas.append({"id": si, "naam": naam, "winkel": p.get("display_url") or "", "link": klik})
     namen = {p["id"]: p["naam"] for p in programmas}
     banners = [dict(b, programma=namen[b["programma_id"]]) for b in banners if b["programma_id"] in namen]
     # Per campagne één banner: de nieuwste, en bij gelijke datum de breedte die het dichtst bij 960 ligt.
     beste = {}
-    for b in sorted(banners, key=lambda b: (b["bijgewerkt"], -abs(b["breedte"] - 960)), reverse=True):
+    for b in sorted(banners, key=lambda b: (b["advertentie_id"] in voorkeur, b["bijgewerkt"], -abs(b["breedte"] - 960)), reverse=True):
         beste.setdefault(b["programma_id"], b)
     banners = sorted(beste.values(), key=lambda b: b["programma"])
     return m, programmas, banners
@@ -319,9 +332,11 @@ def bijwerken(alleen_kijken=False):
             continue
         if not alleen_kijken:
             git(map_, "pull", "-q", "--rebase", "origin", "main")
-        site = json.loads((map_ / "tools/robot/robot.json").read_text(encoding="utf-8"))["site"]
+        cfg = json.loads((map_ / "tools/robot/robot.json").read_text(encoding="utf-8"))
+        site = cfg["site"]
         try:
-            m, programmas, banners = ophalen(api, pid, site)
+            m, programmas, banners = ophalen(api, pid, site, tuple(cfg.get("daisycon_landen", ["NL", "BE"])),
+                                             tuple(cfg.get("daisycon_banner_voorkeur", [])))
         except RuntimeError as fout:
             log(f"{naam}: FOUT {fout}")
             continue
