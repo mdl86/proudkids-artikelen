@@ -96,7 +96,7 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 ## Volgende site (analyse 7 december 2026)
 
 - Uitgezocht met Daisycon, Ubersuggest, Keyword Planner en Google Trends. Beste kandidaat: private lease (naam privateleaseverstand.nl, nog niet geregistreerd). Tweede: uitvaartverzekering (uitvaartverzekeringgids.nl). Voor energieverstand: "energie vergelijken".
-- Advies: nog niet bouwen. In maart/april 2027 in Search Console en Daisycon kijken of energieverstand werkt; zo ja, dan private lease met dezelfde robot. Hosting regelt de eigenaar zelf (Starter-pakket bij mijn.host is vol).
+- Advies: nog niet bouwen. In maart/april 2027 in Search Console en Daisycon kijken of energieverstand werkt; zo ja, dan private lease met dezelfde robot. Hosting regelt de eigenaar zelf (Starter-pakket bij mijn.host is vol). Afgesproken: sites blijven bij mijn.host (beheer, back-ups en mail geregeld), de robot op Hetzner; bij de volgende site ophogen naar Advance (10 sites), niet Basic.
 - Volledige analyse: Google Doc "Nieuwe sites - analyse uitvaart en private lease (7 december 2026)" in de Google Drive van de eigenaar.
 
 ## Open
