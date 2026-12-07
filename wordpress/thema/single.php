@@ -60,7 +60,15 @@ while ( have_posts() ) :
 				<?php
 				echo substr( $ev_inhoud, 0, $ev_kort_einde ); // phpcs:ignore WordPress.Security.EscapeOutput
 				echo $ev_toc; // phpcs:ignore WordPress.Security.EscapeOutput
-				echo substr( $ev_inhoud, $ev_kort_einde ); // phpcs:ignore WordPress.Security.EscapeOutput
+				// Advertentie tussen de veelgestelde vragen en de bronnen (of na de tekst als er geen bronnenblok is).
+				$ev_rest = substr( $ev_inhoud, $ev_kort_einde );
+				$ev_adv  = function_exists( 'ev_daisycon_banner' ) ? ev_daisycon_banner( 'breed', 'artikel-onder' ) : '';
+				$ev_bron = strpos( $ev_rest, '<div class="wp-block-group ev-bronnen' );
+				if ( $ev_adv && false !== $ev_bron ) {
+					$ev_rest = substr( $ev_rest, 0, $ev_bron ) . $ev_adv . substr( $ev_rest, $ev_bron );
+					$ev_adv  = '';
+				}
+				echo $ev_rest . $ev_adv; // phpcs:ignore WordPress.Security.EscapeOutput
 				?>
 			</div>
 			<p class="ev-over">
@@ -86,6 +94,11 @@ while ( have_posts() ) :
 				<?php endforeach; ?>
 			</div>
 			<?php endif; ?>
+			<?php
+			if ( function_exists( 'ev_daisycon_banner' ) ) {
+				echo ev_daisycon_banner( 'blok', 'zijbalk' ); // phpcs:ignore WordPress.Security.EscapeOutput
+			}
+			?>
 		</aside>
 	</div>
 	<?php

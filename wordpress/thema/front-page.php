@@ -97,6 +97,8 @@ $ev_onderwerpen = ev_onderwerpen();
 </section>
 <?php endif; ?>
 
+<?php if ( function_exists( 'ev_daisycon_banner_rij' ) ) { echo ev_daisycon_banner_rij(); } ?>
+
 <?php if ( is_page() && trim( get_post_field( 'post_content', get_queried_object_id() ) ) ) : ?>
 <section class="ev-wrap ev-sectie">
 	<div class="ev-inhoud">

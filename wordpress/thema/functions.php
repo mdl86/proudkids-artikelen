@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EV_VERSIE', '1.0.3' );
+define( 'EV_VERSIE', '1.0.4' );
 
 require get_template_directory() . '/inc/overzetten.php';
 

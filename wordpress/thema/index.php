@@ -34,6 +34,11 @@ if ( is_category() ) {
 			}
 			?>
 		</div>
+		<?php
+		if ( function_exists( 'ev_daisycon_banner' ) ) {
+			echo ev_daisycon_banner( 'breed', is_search() ? 'zoeken' : 'overzicht' ); // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+		?>
 		<div class="ev-paginering"><?php echo paginate_links( array( 'prev_text' => 'Vorige', 'next_text' => 'Volgende' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
 	<?php elseif ( is_search() ) : ?>
 		<p class="ev-leeg">Niets gevonden. Probeer een ander woord, of kies een onderwerp in het menu.</p>

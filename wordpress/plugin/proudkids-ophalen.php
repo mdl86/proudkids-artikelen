@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Proudkids – artikelen ophalen
  * Description: Houdt de beheerder buiten beeld (geen auteurspagina, geen gebruikerslijst) en haalt nieuwe artikelen op uit de GitHub-map mdl86/proudkids-artikelen en plaatst ze. Leest alleen uit die ene map en laat alleen artikeltekst door.
- * Version: 1.4.0
+ * Version: 1.5.0
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -172,35 +172,90 @@ function ev_ophalen_banners() {
 		$ho    = isset( $b['hoogte'] ) ? (int) $b['hoogte'] : 0;
 		if ( ! preg_match( '#^https://[a-z0-9-]+(\.[a-z0-9-]+)+/c/\?[A-Za-z0-9=&%._~-]+$#', $link )
 			|| ! preg_match( '#^https://static-dscn\.net/[A-Za-z0-9/?=&%._~-]+$#', $beeld )
-			|| $br < 300 || $br > 1400 || $ho < 30 || $ho > 400 ) {
+			|| $br < 250 || $br > 1400 || $ho < 30 || $ho > 620 ) {
+			continue;
+		}
+		$vorm = isset( $b['vorm'] ) ? (string) $b['vorm'] : '';
+		if ( ! in_array( $vorm, array( 'breed', 'blok' ), true ) ) {
+			$vorm = ( $br >= 600 && $br >= 3 * $ho ) ? 'breed' : ( ( $br <= 336 && $ho >= 200 && $ho <= 300 ) ? 'blok' : '' );
+		}
+		if ( '' === $vorm ) {
 			continue;
 		}
 		$goed[] = array(
+			'vorm'      => $vorm,
 			'link'      => $link,
 			'beeld'     => $beeld,
 			'breedte'   => $br,
 			'hoogte'    => $ho,
 			'programma' => sanitize_text_field( isset( $b['programma'] ) ? $b['programma'] : '' ),
 		);
-		if ( count( $goed ) >= 20 ) {
+		if ( count( $goed ) >= 40 ) {
 			break;
 		}
 	}
 	update_option( 'ev_banners', $goed, false );
 }
 
-// Eén banner per dag, op volle breedte, met "Advertentie" erboven. Leeg als er geen goedgekeurde banner is.
-function ev_daisycon_banner() {
+// Eén banner per plek per dag, met "Advertentie" erboven. $vorm: 'breed' (homepage, artikel, lijsten) of 'blok' (zijbalk).
+// Elke plek draait een eigen volgorde en krijgt een eigen sub-id (ws=), zodat Daisycon laat zien welke plek werkt.
+// Leeg als er geen goedgekeurde banner van die vorm is.
+function ev_daisycon_banner( $vorm = 'breed', $plek = 'homepage' ) {
 	$lijst = get_option( 'ev_banners' );
-	if ( ! is_array( $lijst ) || ! $lijst ) {
+	if ( ! is_array( $lijst ) ) {
 		return '';
 	}
-	$b = $lijst[ (int) wp_date( 'z' ) % count( $lijst ) ];
-	return '<section class="ev-wrap ev-advertentie" style="padding-top:8px;padding-bottom:40px;text-align:center">'
-		. '<span class="ev-klein" style="display:block;margin-bottom:6px">Advertentie</span>'
-		. '<a href="' . esc_url( $b['link'] ) . '" rel="sponsored nofollow noopener" target="_blank">'
+	$passend = array();
+	foreach ( $lijst as $b ) {
+		$v = isset( $b['vorm'] ) ? $b['vorm'] : ( $b['breedte'] >= 600 ? 'breed' : '' );
+		if ( $v === $vorm ) {
+			$passend[] = $b;
+		}
+	}
+	if ( ! $passend ) {
+		return '';
+	}
+	$plek = preg_replace( '/[^a-z0-9-]/', '', strtolower( (string) $plek ) );
+	$b    = $passend[ ( (int) wp_date( 'z' ) + ( crc32( $plek ) % 97 ) ) % count( $passend ) ];
+	$link = preg_match( '/[?&]ws=/', $b['link'] ) ? preg_replace( '/([?&]ws=)[^&]*/', '${1}' . $plek, $b['link'] ) : $b['link'] . '&ws=' . $plek;
+	$img  = '<a href="' . esc_url( $link ) . '" rel="sponsored nofollow noopener" target="_blank">'
 		. '<img src="' . esc_url( $b['beeld'] ) . '" width="' . (int) $b['breedte'] . '" height="' . (int) $b['hoogte'] . '" alt="' . esc_attr( $b['programma'] ? 'Advertentie: ' . $b['programma'] : 'Advertentie' ) . '" loading="lazy" style="max-width:100%;height:auto;border:0;display:inline-block">'
-		. '</a></section>';
+		. '</a>';
+	$label = '<span class="ev-klein" style="display:block;margin-bottom:6px">Advertentie</span>';
+	if ( 'homepage' === $plek ) {
+		return '<section class="ev-wrap ev-advertentie" style="padding-top:8px;padding-bottom:40px;text-align:center">' . $label . $img . '</section>';
+	}
+	return '<div class="ev-advertentie ev-advertentie-' . esc_attr( $vorm ) . '" style="text-align:center;margin:32px 0">' . $label . $img . '</div>';
+}
+
+// Rij met blokbanners van verschillende winkels (homepage). Toont alleen als er minstens één blokbanner is.
+function ev_daisycon_banner_rij( $aantal = 3, $plek = 'homepage-rij' ) {
+	$lijst = get_option( 'ev_banners' );
+	if ( ! is_array( $lijst ) ) {
+		return '';
+	}
+	$per_winkel = array();
+	foreach ( $lijst as $b ) {
+		if ( isset( $b['vorm'] ) && 'blok' === $b['vorm'] ) {
+			$per_winkel[ $b['programma'] ][] = $b;
+		}
+	}
+	if ( ! $per_winkel ) {
+		return '';
+	}
+	$dag   = (int) wp_date( 'z' );
+	$namen = array_keys( $per_winkel );
+	$uit   = '';
+	for ( $i = 0; $i < min( $aantal, count( $namen ) ); $i++ ) {
+		$groep = $per_winkel[ $namen[ ( $dag + $i ) % count( $namen ) ] ];
+		$b     = $groep[ $dag % count( $groep ) ];
+		$link  = preg_match( '/[?&]ws=/', $b['link'] ) ? preg_replace( '/([?&]ws=)[^&]*/', '${1}' . $plek, $b['link'] ) : $b['link'] . '&ws=' . $plek;
+		$uit  .= '<a href="' . esc_url( $link ) . '" rel="sponsored nofollow noopener" target="_blank" style="display:block;text-align:center">'
+			. '<img src="' . esc_url( $b['beeld'] ) . '" width="' . (int) $b['breedte'] . '" height="' . (int) $b['hoogte'] . '" alt="' . esc_attr( 'Advertentie: ' . $b['programma'] ) . '" loading="lazy" style="max-width:100%;height:auto;border:0;border-radius:12px"></a>';
+	}
+	return '<section class="ev-wrap ev-advertentie" style="padding-top:8px;padding-bottom:40px">'
+		. '<span class="ev-klein" style="display:block;margin-bottom:10px;text-align:center">Advertenties</span>'
+		. '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:center">' . $uit . '</div></section>';
 }
 
 /* ---------- Foto bovenaan het artikel: alleen van Pexels of Pixabay (wordt naar de eigen mediabibliotheek gehaald) ---------- */
