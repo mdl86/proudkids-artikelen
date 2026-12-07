@@ -5,6 +5,7 @@
   daisycon.py bijwerken    elke nacht: goedgekeurde campagnes en banners ophalen voor elke site
                            in ~/artikelrobot, AFFILIATE.md en banners.json bijwerken en pushen
   daisycon.py test         laat zien wat er gevonden wordt, zonder iets te wijzigen
+  daisycon.py rapport      weekoverzicht naar de privé-map ~/artikelrobot/rapport (maandag via cron)
 
 Client ID en secret staan in ~/artikelrobot/.env (DAISYCON_CLIENT_ID, DAISYCON_CLIENT_SECRET),
 de tokens in ~/artikelrobot/daisycon-tokens.json. Niets daarvan komt in GitHub.
@@ -565,6 +566,97 @@ def test():
     bijwerken(alleen_kijken=True)
 
 
+# ---------- weekoverzicht (privé) ----------
+
+def euro(x):
+    return "€ " + f"{float(x or 0):,.2f}".replace(",", " ").replace(".", ",").replace(" ", ".")
+
+
+def rapport():
+    """Weekoverzicht naar de privé-map ~/artikelrobot/rapport (mdl86/sites-rapport); verdiensten niet in de openbare mappen."""
+    import datetime
+    api = Api()
+    pid = api.get("/publishers")[0]["id"]
+    eind = datetime.date.today() - datetime.timedelta(days=1)
+    start = eind - datetime.timedelta(days=6)
+    jaar, week, _ = eind.isocalendar()
+    regels = [f"# Weekoverzicht week {week} ({start:%-d-%-m} t/m {eind:%-d-%-m-%Y})", ""]
+    for naam in SITES:
+        map_ = MAP / naam
+        if not (map_ / ".git").exists():
+            continue
+        site = json.loads((map_ / "tools/robot/robot.json").read_text(encoding="utf-8"))["site"]
+        regels += [f"## {domein(site)}", ""]
+        kand = zoek_media(api, pid, site)
+        m = kand[0] if kand else None
+        if m and is_goedgekeurd(m.get("approval_status")):
+            mid = m["id"]
+            try:
+                stats = api.alles(f"/publishers/{pid}/statistics/program", start=str(start), end=str(eind),
+                                  currency_code="EUR", media_id=mid)
+                som = lambda k: sum(float(s.get(k) or 0) for s in stats)
+                regels.append(f"- Daisycon: {int(som('click_raw'))} kliks, {int(som('transaction_unique'))} transacties, "
+                              f"vergoeding open {euro(som('transaction_open_amount'))}, goedgekeurd {euro(som('transaction_approved_amount'))}, "
+                              f"afgekeurd {euro(som('transaction_disapproved_amount'))}")
+                for s in sorted(stats, key=lambda s: -float(s.get("click_raw") or 0))[:8]:
+                    if float(s.get("click_raw") or 0) or float(s.get("transaction_unique") or 0):
+                        regels.append(f"  - {s.get('program_name')}: {int(float(s.get('click_raw') or 0))} kliks, "
+                                      f"{int(float(s.get('transaction_unique') or 0))} transacties")
+                sub = api.alles(f"/publishers/{pid}/statistics/subid", start=str(start), end=str(eind),
+                                currency_code="EUR", media_id=mid)
+                plekken = ", ".join(f"{s.get('subid') or 'onbekend'} {int(float(s.get('click_raw') or 0))}" for s in sub
+                                    if float(s.get("click_raw") or 0))
+                if plekken:
+                    regels.append(f"  - Kliks per plek: {plekken}")
+            except RuntimeError as fout:
+                regels.append(f"- Daisycon-statistieken niet op te halen: {str(fout)[:120]}")
+            try:
+                abon = api.alles(f"/publishers/{pid}/media/{mid}/subscriptions")
+                tel = {}
+                for a in abon:
+                    n = len(a.get("program_ids") or [])
+                    tel[str(a.get("status"))] = tel.get(str(a.get("status")), 0) + n
+                regels.append("- Campagnes: " + ", ".join(f"{v} {k}" for k, v in sorted(tel.items())))
+            except RuntimeError:
+                pass
+        else:
+            regels.append(f"- Daisycon: media nog niet goedgekeurd ({m.get('approval_status') if m else 'niet gevonden'})")
+        log_ = git(map_, "log", f"--since={start} 00:00", "--author=Redactie", "--format=%s").stdout.splitlines()
+        stukken = [r for r in log_ if not r.startswith("Daisycon:")]
+        regels.append(f"- Robot: {len(stukken)} wijzigingen" + (":" if stukken else ""))
+        regels += [f"  - {r}" for r in stukken[:15]]
+        logboek = map_ / "tools/robot/logboek.txt"
+        if logboek.exists():
+            def datum_van(r):
+                import re
+                m = re.match(r"(\d{1,2}) ([a-z]+) (\d{4})", r)
+                if m and m.group(2) in MAANDEN:
+                    return datetime.date(int(m.group(3)), MAANDEN.index(m.group(2)) + 1, int(m.group(1)))
+                return datetime.date(2000, 1, 1)
+            fouten = [r for r in logboek.read_text(encoding="utf-8").splitlines()[-400:]
+                      if datum_van(r) >= start and any(w in r.lower() for w in ("mislukt", "fout", "afgekeurd", "overgeslagen"))]
+            if fouten:
+                regels.append(f"- Aandacht: {len(fouten)} meldingen in het logboek")
+                regels += [f"  - {r[:160]}" for r in fouten[-5:]]
+        regels.append("")
+    tekst = "\n".join(regels) + "\n"
+    rmap = MAP / "rapport"
+    if (rmap / ".git").exists():
+        git(rmap, "pull", "-q", "--rebase", "origin", "main")
+        (rmap / "weken").mkdir(exist_ok=True)
+        (rmap / "weken" / f"{jaar}-W{week:02d}.md").write_text(tekst, encoding="utf-8")
+        (rmap / "LAATSTE.md").write_text(tekst, encoding="utf-8")
+        git(rmap, "add", "-A")
+        git(rmap, "commit", "-q", "-m", f"Weekoverzicht week {week}")
+        r = git(rmap, "push", "-q", "origin", "HEAD:main")
+        log("rapport: " + ("gepusht" if r.returncode == 0 else f"FOUT bij pushen: {r.stderr[:150]}"))
+    else:
+        pad = MAP / "logs" / f"rapport-{jaar}-W{week:02d}.md"
+        pad.write_text(tekst, encoding="utf-8")
+        log(f"rapport: geen privé-map, bewaard in {pad}")
+    print(tekst)
+
+
 def debug():
     """Laat zien hoe Daisycon de gegevens teruggeeft (geen sleutels)."""
     api = Api()
@@ -600,5 +692,5 @@ def debug():
 
 if __name__ == "__main__":
     opdracht = sys.argv[1] if len(sys.argv) > 1 else ""
-    {"koppel": koppel, "bijwerken": bijwerken, "test": test, "debug": debug}.get(
+    {"koppel": koppel, "bijwerken": bijwerken, "test": test, "debug": debug, "rapport": rapport}.get(
         opdracht, lambda: sys.exit(__doc__))()
