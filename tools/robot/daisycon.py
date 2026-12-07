@@ -610,7 +610,7 @@ def google_cijfers(site_url, start, eind):
         nu = (vraag(start, eind) or [{}])[0]
         toen = (vraag(*vorige) or [{}])[0]
         woorden = vraag(start, eind, ["query"], 10)
-        paginas = vraag(start, eind, ["page"], 5)
+        paginas = sorted(vraag(start, eind, ["page"], 25), key=lambda r: (-r.get("clicks", 0), -r.get("impressions", 0)))[:6]
         kansen = [r for r in vraag(start - datetime.timedelta(days=21), eind, ["query"], 200)
                   if 8 <= r.get("position", 0) <= 20 and r.get("impressions", 0) >= 10]
     except RuntimeError as fout:
@@ -629,8 +629,9 @@ def google_cijfers(site_url, start, eind):
             f"{r['keys'][0]} ({int(r['impressions'])}x, pos. {r['position']:.0f})"
             for r in sorted(woorden, key=lambda r: -r["impressions"])[:8]))
     if paginas:
-        regels.append("  - Best bezochte pagina's: " + "; ".join(
-            f"{r['keys'][0].split('/')[-2] or 'homepage'} ({int(r['clicks'])} kliks)" for r in paginas))
+        regels.append("  - Pagina's die het meest in Google verschijnen: " + "; ".join(
+            f"{r['keys'][0].rstrip('/').split('/')[-1] or 'homepage'} ({int(r['impressions'])}x, {int(r['clicks'])} kliks)"
+            for r in paginas))
     if kansen:
         regels.append("  - Bijna op pagina 1 (positie 8 tot 20, laatste 4 weken): " + "; ".join(
             f"{r['keys'][0]} (pos. {r['position']:.0f}, {int(r['impressions'])}x)"
