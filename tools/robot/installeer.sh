@@ -40,6 +40,7 @@ for s in $SITES; do
   git -C "$naam" config core.sshCommand "$ssh_cmd"
   git -C "$naam" config user.name "Redactie"
   git -C "$naam" config user.email "noreply@${naam}.nl"
+  git -C "$naam" pull -q --rebase origin main || true
 done
 
 cat > draai.sh <<'EOS'
@@ -53,15 +54,23 @@ git pull -q --rebase origin main
 EOS
 chmod +x draai.sh
 
-# Planning (servertijd UTC): ma/wo/vr een nieuw artikel, di/do/za/zo een herziening, zo bijwerken (artikelen ouder dan 90 dagen).
+# Planning (servertijd UTC): ma/wo/vr een nieuw artikel, di/do/za/zo een herziening, zo bijwerken (artikelen ouder dan 90 dagen),
+# elke nacht om 4:43 de goedgekeurde Daisycon-campagnes en banners ophalen.
 ( crontab -l 2>/dev/null | grep -v artikelrobot || true
   echo "7 11 * * 1,3,5 $MAP/draai.sh proudkids nieuw >/dev/null 2>&1 # artikelrobot"
   echo "37 11 * * 0,2,4,6 $MAP/draai.sh proudkids herzien >/dev/null 2>&1 # artikelrobot"
   echo "22 11 * * 1,3,5 $MAP/draai.sh energieverstand nieuw >/dev/null 2>&1 # artikelrobot"
   echo "52 11 * * 0 $MAP/draai.sh proudkids bijwerken >/dev/null 2>&1 # artikelrobot"
   echo "7 12 * * 0 $MAP/draai.sh energieverstand bijwerken >/dev/null 2>&1 # artikelrobot"
+  echo "43 4 * * * $MAP/venv/bin/python $MAP/proudkids/tools/robot/daisycon.py bijwerken >/dev/null 2>&1 # artikelrobot"
 ) | crontab -
 
 echo
 echo "Planning:"; crontab -l | grep artikelrobot
+
+if [ ! -f "$MAP/daisycon-tokens.json" ]; then
+  echo
+  echo "Nu Daisycon koppelen."
+  "$MAP/venv/bin/python" "$MAP/proudkids/tools/robot/daisycon.py" koppel || echo "Daisycon koppelen lukte niet; draai dit script later nog een keer."
+fi
 echo "Klaar."

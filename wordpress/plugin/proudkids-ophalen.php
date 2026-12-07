@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Proudkids – artikelen ophalen
  * Description: Houdt de beheerder buiten beeld (geen auteurspagina, geen gebruikerslijst) en haalt nieuwe artikelen op uit de GitHub-map mdl86/proudkids-artikelen en plaatst ze. Leest alleen uit die ene map en laat alleen artikeltekst door.
- * Version: 1.2.0
+ * Version: 1.3.0
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -72,6 +72,7 @@ function ev_ophalen_bestaand( $slug ) {
 
 function ev_ophalen_uitvoeren() {
 	$uit   = array( 'nieuw' => array(), 'bijgewerkt' => array(), 'fouten' => array() );
+	ev_ophalen_banners();
 	$index = ev_ophalen_json( 'index.json' );
 	if ( null === $index ) {
 		$uit['fouten'][] = 'index niet bereikbaar';
@@ -151,6 +152,55 @@ function ev_ophalen_uitvoeren() {
 
 	update_option( 'ev_ophalen_laatst', array( 'tijd' => time(), 'uit' => $uit ), false );
 	return $uit;
+}
+
+/* ---------- Banners van Daisycon (banners.json, elke nacht bijgewerkt door de robot) ---------- */
+
+function ev_ophalen_banners() {
+	$lijst = ev_ophalen_json( 'banners.json' );
+	if ( null === $lijst ) {
+		return; // Niet bereikbaar: de vorige lijst blijft staan.
+	}
+	$goed = array();
+	foreach ( $lijst as $b ) {
+		if ( ! is_array( $b ) || empty( $b['link'] ) || empty( $b['beeld'] ) ) {
+			continue;
+		}
+		$link  = (string) $b['link'];
+		$beeld = (string) $b['beeld'];
+		$br    = isset( $b['breedte'] ) ? (int) $b['breedte'] : 0;
+		$ho    = isset( $b['hoogte'] ) ? (int) $b['hoogte'] : 0;
+		if ( ! preg_match( '#^https://[a-z0-9-]+(\.[a-z0-9-]+)+/c/\?[A-Za-z0-9=&%._~-]+$#', $link )
+			|| ! preg_match( '#^https://static-dscn\.net/[A-Za-z0-9/?=&%._~-]+$#', $beeld )
+			|| $br < 300 || $br > 1400 || $ho < 30 || $ho > 400 ) {
+			continue;
+		}
+		$goed[] = array(
+			'link'      => $link,
+			'beeld'     => $beeld,
+			'breedte'   => $br,
+			'hoogte'    => $ho,
+			'programma' => sanitize_text_field( isset( $b['programma'] ) ? $b['programma'] : '' ),
+		);
+		if ( count( $goed ) >= 20 ) {
+			break;
+		}
+	}
+	update_option( 'ev_banners', $goed, false );
+}
+
+// Eén banner per dag, op volle breedte, met "Advertentie" erboven. Leeg als er geen goedgekeurde banner is.
+function ev_daisycon_banner() {
+	$lijst = get_option( 'ev_banners' );
+	if ( ! is_array( $lijst ) || ! $lijst ) {
+		return '';
+	}
+	$b = $lijst[ (int) wp_date( 'z' ) % count( $lijst ) ];
+	return '<section class="ev-wrap ev-advertentie" style="padding-top:8px;padding-bottom:40px;text-align:center">'
+		. '<span class="ev-klein" style="display:block;margin-bottom:6px">Advertentie</span>'
+		. '<a href="' . esc_url( $b['link'] ) . '" rel="sponsored nofollow noopener" target="_blank">'
+		. '<img src="' . esc_url( $b['beeld'] ) . '" width="' . (int) $b['breedte'] . '" height="' . (int) $b['hoogte'] . '" alt="' . esc_attr( $b['programma'] ? 'Advertentie: ' . $b['programma'] : 'Advertentie' ) . '" loading="lazy" style="max-width:100%;height:auto;border:0;display:inline-block">'
+		. '</a></section>';
 }
 
 /* ---------- Foto bovenaan het artikel: alleen van Pexels ---------- */

@@ -3,4 +3,7 @@
 Alleen de links in dit bestand mogen als affiliatelink in een artikel. Eén regel per aanbieder.
 Formaat: aanbieder | netwerk | link | waarvoor (bijvoorbeeld: kinderwagen, autostoel, babykamer, speelgoed)
 
-Nog geen goedgekeurde campagnes. Zolang hier geen regels onder staan, komen er geen affiliatelinks in artikelen.
+De regels tussen de daisycon-markeringen hieronder worden elke nacht automatisch bijgewerkt door `tools/robot/daisycon.py`: alleen campagnes waarvoor deze site bij Daisycon is goedgekeurd. Staat er niets tussen, dan komen er geen affiliatelinks in artikelen. Zet links van andere netwerken onder de markeringen.
+
+<!-- daisycon: begin (automatisch bijgewerkt, niet met de hand wijzigen) -->
+<!-- daisycon: eind -->
