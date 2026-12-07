@@ -9,7 +9,7 @@ Gebruik (vanuit de map van de repository):
 
 Sleutels komen uit de omgeving: ANTHROPIC_API_KEY (verplicht), PEXELS_API_KEY en PIXABAY_API_KEY (optioneel).
 """
-import argparse, datetime, html, json, os, pathlib, re, subprocess, sys, tempfile, time
+import argparse, base64, datetime, html, json, os, pathlib, re, subprocess, sys, tempfile, time
 
 import anthropic
 import requests
@@ -374,49 +374,92 @@ PIXABAY_RE = r"https://pixabay\.com/get/[A-Za-z0-9_-]+\.(jpe?g|png)"
 
 
 def foto_kandidaten(zoekterm):
-    """Foto's van Pexels (als daar een sleutel voor is) en anders van Pixabay: (adres, beschrijving)."""
+    """Foto's van Pexels (als daar een sleutel voor is) en Pixabay: dicts met url, klein (voorbeeld), tags, id."""
     pk, xk = os.environ.get("PEXELS_API_KEY"), os.environ.get("PIXABAY_API_KEY")
     if pk:
         r = requests.get("https://api.pexels.com/v1/search", headers={"Authorization": pk}, timeout=20,
                          params={"query": zoekterm, "orientation": "landscape", "per_page": 15})
         for f in r.json().get("photos", []):
-            yield f["src"].get("large2x") or f["src"]["large"], f.get("alt") or zoekterm
+            yield {"url": f["src"].get("large2x") or f["src"]["large"], "klein": f["src"].get("medium") or f["src"]["large"],
+                   "tags": f.get("alt") or zoekterm, "id": f"pexels:{f.get('id')}"}
     if xk:
         r = requests.get("https://pixabay.com/api/", timeout=20, params={
             "key": xk, "q": zoekterm[:100], "image_type": "photo", "orientation": "horizontal",
             "safesearch": "true", "min_width": 1200, "per_page": 20})
         for f in r.json().get("hits", []):
-            yield f.get("largeImageURL") or f.get("webformatURL") or "", f.get("tags") or zoekterm
+            yield {"url": f.get("largeImageURL") or "", "klein": f.get("webformatURL") or "",
+                   "tags": f.get("tags") or zoekterm, "id": f"pixabay:{f.get('id')}"}
 
 
-def foto(zoekterm, slug):
-    if not (CFG.get("foto_zoeken") and zoekterm and
+FOTO_KIES = {
+    "name": "foto_kiezen",
+    "description": "Kies de foto die het best bij het artikel past, of geen.",
+    "input_schema": {"type": "object", "required": ["nummer", "beschrijving"], "properties": {
+        "nummer": {"type": "integer", "description": "nummer van de gekozen foto, of 0 als geen enkele foto past"},
+        "beschrijving": {"type": "string", "description": "wat er echt op de gekozen foto te zien is, natuurlijk "
+                                                         "Nederlands, 20 tot 120 tekens, geen namen; leeg bij 0"}}}}
+
+
+def foto(zoektermen, slug, onderwerp=""):
+    """Zoekt per zoekterm 8 kandidaten, laat het model ze echt bekijken en kiest er een (of geen).
+    Geeft (url, beschrijving, id) of (None, None, None)."""
+    if isinstance(zoektermen, str):
+        zoektermen = [zoektermen]
+    zoektermen = [z for z in zoektermen if z]
+    if not (CFG.get("foto_zoeken") and zoektermen and
             (os.environ.get("PEXELS_API_KEY") or os.environ.get("PIXABAY_API_KEY"))):
-        return None, None
+        return None, None, None
     gebruikt = set()
     for p in (ROOT / "artikelen").glob("*.json"):
-        gebruikt.add(json.loads(p.read_text(encoding="utf-8")).get("beeld", "").split("?")[0])
+        d = json.loads(p.read_text(encoding="utf-8"))
+        if p.stem != slug and d.get("beeld_id"):
+            gebruikt.add(d["beeld_id"])
     try:
-        for url, alt in foto_kandidaten(zoekterm):
-            if url.split("?")[0] in gebruikt:
+        for term in zoektermen[:3]:
+            kandidaten = []
+            for k in foto_kandidaten(term):
+                if k["id"] in gebruikt or not (re.fullmatch(PEXELS_RE, k["url"]) or re.fullmatch(PIXABAY_RE, k["url"])):
+                    continue
+                try:
+                    r = requests.get(k["klein"], timeout=20)
+                    if r.status_code != 200 or not r.headers.get("content-type", "").startswith("image/"):
+                        continue
+                    k["data"], k["type"] = base64.b64encode(r.content).decode(), r.headers["content-type"].split(";")[0]
+                except requests.RequestException:
+                    continue
+                kandidaten.append(k)
+                if len(kandidaten) >= 8:
+                    break
+            if not kandidaten:
                 continue
-            if not (re.fullmatch(PEXELS_RE, url) or re.fullmatch(PIXABAY_RE, url)):
-                continue
-            r2 = vraag(CFG["model_klein"], "Beschrijf in natuurlijk Nederlands wat er op deze foto staat, op basis van "
-                       "deze beschrijving of trefwoorden. 10 tot 140 tekens, zonder namen. Geef alleen de beschrijving.",
-                       [{"role": "user", "content": alt}], max_tokens=200, naam="foto")
-            alt_nl = "".join(b.text for b in r2.content if b.type == "text").strip().strip('"')[:140]
-            if len(alt_nl) < 10:
-                alt_nl = "Ouder met kind thuis"
-            return url, alt_nl
+            inhoud = []
+            for i, k in enumerate(kandidaten, 1):
+                inhoud += [{"type": "text", "text": f"Foto {i}:"},
+                           {"type": "image", "source": {"type": "base64", "media_type": k["type"], "data": k["data"]}}]
+            inhoud.append({"type": "text", "text": f"Artikel: {onderwerp or slug}"})
+            r = vraag(CFG["model_klein"],
+                      "Je kiest de openingsfoto voor een artikel op een Nederlandse informatiesite (" + CFG.get("site", "") +
+                      "). Kies alleen een echte, natuurlijke foto die duidelijk bij het onderwerp past. Weiger (nummer 0): "
+                      "tekeningen, illustraties, 3D-renders, collages, tekst of logo's in beeld, merknamen, sombere of "
+                      "vervuilende beelden (fabrieken, rook), beelden die niets met het onderwerp te maken hebben, "
+                      "ouderwetse of speelgoedversies van producten, en onveilige situaties met kinderen. "
+                      "Beschrijf daarna kort wat er echt op de gekozen foto staat.",
+                      [{"role": "user", "content": inhoud}], tools=[FOTO_KIES],
+                      tool_choice={"type": "tool", "name": "foto_kiezen"}, max_tokens=400, naam="foto")
+            keus = tool_invoer(r, "foto_kiezen") or {}
+            n, beschrijving = int(keus.get("nummer") or 0), str(keus.get("beschrijving") or "").strip()[:140]
+            if 1 <= n <= len(kandidaten) and len(beschrijving) >= 10:
+                k = kandidaten[n - 1]
+                return k["url"], beschrijving, k["id"]
+            log(f"foto: geen passende foto bij '{term}'")
     except Exception as e:
-        log(f"foto zoeken mislukt ({e.__class__.__name__}); artikel krijgt de standaardillustratie")
-    return None, None
+        log(f"foto zoeken mislukt ({e.__class__.__name__}: {str(e)[:80]}); artikel krijgt de standaardillustratie")
+    return None, None, None
 
 
 # ---------- opslaan en pushen ----------
 
-def keuring(o, a, status, beeld, alt, bijwerken):
+def keuring(o, a, status, beeld, alt, bijwerken, beeld_id=""):
     with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
         f.write(a["inhoud"])
     cmd = [sys.executable, str(ROOT / "tools/nieuw_artikel.py"), "--slug", o["slug"], "--titel", a["titel"].strip(),
@@ -424,6 +467,8 @@ def keuring(o, a, status, beeld, alt, bijwerken):
            "--status", status]
     if beeld:
         cmd += ["--beeld", beeld, "--beeld-alt", alt]
+        if beeld_id:
+            cmd += ["--beeld-id", beeld_id]
     if bijwerken:
         cmd.append("--bijwerken")
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
@@ -464,19 +509,23 @@ def fotos_aanvullen(proef=False, hoeveel=None):
         if art.get("beeld") or art.get("status") == "draft":
             continue
         try:
-            r = vraag(CFG["model_klein"], "Geef 2 tot 4 Engelse woorden waarmee je op een stockfotosite een rustige, "
-                      "passende foto vindt bij dit artikel. Geen merknamen, geen tekst in beeld. Alleen de woorden.",
+            r = vraag(CFG["model_klein"], "Geef drie verschillende Engelse zoektermen (elk 2 tot 4 woorden) waarmee je op "
+                      "een stockfotosite een rustige, echte foto vindt die bij dit artikel past. Van specifiek naar "
+                      "algemeen. Geen merknamen. Eén zoekterm per regel, verder niets.",
                       [{"role": "user", "content": art.get("titel", "") + "\n" + art.get("samenvatting", "")}],
-                      max_tokens=50, naam="foto")
-            term = "".join(b.text for b in r.content if b.type == "text").strip().strip('"').strip(".")[:60]
+                      max_tokens=80, naam="foto")
+            termen = [z.strip(" -*•\"'.0123456789)") for z in
+                      "".join(b.text for b in r.content if b.type == "text").splitlines()]
+            termen = [z[:60] for z in termen if len(z) > 2]
         except Exception as e:
             log(f"foto aanvullen: zoekterm mislukt ({e.__class__.__name__})")
             return
-        beeld, alt = foto(term or art.get("titel", ""), p.stem)
+        term = " / ".join(termen)
+        beeld, alt, beeld_id = foto(termen, p.stem, art.get("titel", ""))
         if not beeld:
             log(f"foto aanvullen: geen foto gevonden voor {p.stem} ({term})")
             continue
-        art["beeld"], art["beeld_alt"] = beeld, alt
+        art["beeld"], art["beeld_alt"], art["beeld_id"] = beeld, alt, beeld_id
         art["versie"] = int(art.get("versie", 1)) + 1
         p.write_text(json.dumps(art, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         index = json.loads(index_pad.read_text(encoding="utf-8"))
@@ -562,12 +611,13 @@ def main():
         log(f"links die geen bron zijn: {vreemd}")
         status = "draft"
 
-    beeld, alt = foto(art.get("foto_zoekterm") or o["titel"], o["slug"]) if status == "publish" else (None, None)
-    ok, uit = keuring(o, art, status, beeld, alt, bestaat(o["slug"]))
+    beeld, alt, beeld_id = (foto([art.get("foto_zoekterm"), o["titel"]], o["slug"], art.get("titel", o["titel"]))
+                            if status == "publish" else (None, None, None))
+    ok, uit = keuring(o, art, status, beeld, alt, bestaat(o["slug"]), beeld_id)
     if not ok:
         log(f"keuring: {uit}")
         art = herstellen(art, uit)
-        ok, uit = keuring(o, art, status, beeld, alt, bestaat(o["slug"]))
+        ok, uit = keuring(o, art, status, beeld, alt, bestaat(o["slug"]), beeld_id)
     log(uit)
     if not ok:
         return mislukt(o, a, "keuring niet gehaald: " + uit)
@@ -668,7 +718,7 @@ def bijwerken(a):
         if vreemd:
             o["slug"] = "bijwerken:" + o["slug"]
             return mislukt(o, a, f"links die geen bron zijn: {vreemd}")
-        ok, uit = keuring(o, art, "publish", d.get("beeld"), d.get("beeld_alt"), True)
+        ok, uit = keuring(o, art, "publish", d.get("beeld"), d.get("beeld_alt"), True, d.get("beeld_id", ""))
         log(uit)
         if not ok:
             o["slug"] = "bijwerken:" + o["slug"]

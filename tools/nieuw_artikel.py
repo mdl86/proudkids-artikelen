@@ -29,6 +29,7 @@ def main():
     p.add_argument("--inhoud", required=True)
     p.add_argument("--beeld", default="", help="foto van Pexels (images.pexels.com) of Pixabay (pixabay.com/get)")
     p.add_argument("--beeld-alt", default="", help="beschrijving van de foto")
+    p.add_argument("--beeld-id", default="", help="herkomst van de foto, bijvoorbeeld pixabay:12345 (tegen dubbele foto's)")
     p.add_argument("--status", default="publish", choices=["publish", "draft"])
     p.add_argument("--bijwerken", action="store_true", help="bestaand artikel vervangen (versie gaat omhoog)")
     a = p.parse_args()
@@ -94,6 +95,8 @@ def main():
     if a.beeld:
         gegevens["beeld"] = a.beeld
         gegevens["beeld_alt"] = a.beeld_alt
+        if re.fullmatch(r"(pixabay|pexels):[0-9]+", a.beeld_id):
+            gegevens["beeld_id"] = a.beeld_id
     gegevens["inhoud"] = inhoud
     doel.write_text(json.dumps(gegevens, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
