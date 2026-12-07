@@ -9,7 +9,7 @@ Laatst bijgewerkt: 7 december 2026 (middag: Daisycon-aanmeldingen, Search Consol
 - Adres: https://proudkids.nl. Nederlandstalige informatiesite voor ouders: zwangerschap, baby, peuter, kleuter, schoolkids. Ondertitel "Informatie over kinderen".
 - Hosting en domein: mijn.host, Starter-pakket (gedeeld met zwolsblond.nl en energieverstand.nl; daarmee is het pakket vol). Nameservers van mijn.host, https via Let's Encrypt.
 - WordPress, sitetaal Nederlands, tijdzone Amsterdam, adressen in de vorm `/titel/`.
-- Thema: Proudkids 1.0.2 (bron in `wordpress/thema/`), live sinds 7 december 2026. Toont boven het blok "Zo werken wij" een Daisycon-banner die de plugin aanlevert (zie Geld).
+- Thema: Proudkids 1.0.3 (bron in `wordpress/thema/`), live sinds 7 december 2026. Toont boven het blok "Zo werken wij" een Daisycon-banner die de plugin aanlevert (zie Geld). Heeft rekenhulpen: een alinea met alleen `[rekenhulp:naam]` in een artikel wordt een rekenhulp (`inc/rekenhulpen.php`, `assets/js/rekenhulpen.js`; rekent in de browser, slaat niets op). Nu: `uitgerekende-datum`.
 - Plugins: Proudkids – artikelen ophalen 1.4.0 (bron in `wordpress/plugin/`, live sinds 7 december 2026; accepteert foto's van images.pexels.com en pixabay.com/get en haalt ze naar de eigen mediabibliotheek; haalt ook `banners.json` op), LiteSpeed Cache, Site Kit by Google, Complianz (cookiemelding), WP Consent API, Imunify Security.
 - Contact op de site: info@proudkids.nl. Geen naam, bedrijfsnaam, adres of KVK-nummer op de site: uitdrukkelijke wens van de eigenaar. In Complianz staat als eigenaar alleen "Proudkids" en als adres alleen "Nederland".
 - Medische disclaimer in de footer en de pagina "Geen medisch advies".
@@ -47,7 +47,7 @@ Er is geen geplande taak in de cloud voor deze site. Zet er ook geen aan zolang 
 
 ## Artikelen
 
-Met bronnen, in `artikelen/` (11):
+Met bronnen, in `artikelen/` (12):
 
 | Datum | Artikel | Soort |
 |---|---|---|
@@ -62,6 +62,7 @@ Met bronnen, in `artikelen/` (11):
 | 5 dec 2026 | gentle-parenting | herzien |
 | 6 dec 2026 | babyuitzet | herzien |
 | 7 dec 2026 | s-nachts-zindelijk-worden | nieuw |
+| 7 dec 2026 | uitgerekende-datum-berekenen | nieuw, met rekenhulp (met de hand geschreven, aparte controleur) |
 
 Nog in de oude JouwWeb-versie online (10):
 
@@ -85,12 +86,14 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 - Banner op de homepage: de plugin leest `banners.json` (alleen links van de vorm `https://<host>/c/?…` en beelden van static-dscn.net) en toont één banner per dag (één per campagne in de lijst), op volle breedte, boven "Zo werken wij", met "Advertentie" erboven. Live sinds 7 december 2026. Nu: Mijn Hummeltje (NL), de kerstbanner ("bundelkorting, de hele maand december").
 - Aanmeldingen op 7 december 2026 (proudkids, media 420918): goedgekeurd Mijn Hummeltje (NL, 7,5% per verkoop, geen productfeed) en Goedgemerkt (NL/BENL, naamstickers, meteen goedgekeurd). Aangevraagd, wacht op de adverteerder: Van Asten Babysuperstore, Easywalker, B-carebaby, Dreumesenzo, Little Dutch, Studio Bambacht, Kids-World, Ilovespeelgoed.nl, Lazy Lama, LEGO (EU), Vici Bikes, Pipoos, Tiny Library, Kwebbels Kinderboeken, invulboekjes.nl, MEL Science, Oppasland, Ouwehands Dierenpark, Beekse Bergen en Dierenbos (Libema; voorwaarden geaccepteerd: niet adverteren op hun merknaam). Afgewezen: De Roze Doos. Bewust overgeslagen: TEMU, AliExpress, Voghion, Dealrunner, reis- en fietswinkels. Na goedkeuring komen ze vanzelf in `AFFILIATE.md` en `banners.json` (één banner per campagne, per dag rouleren).
 - Het zoeken in Daisycon (my.daisycon.com) geeft na een tiental pagina's een tijdje "403 Restricted Access"; even wachten en dan via de categoriepagina werken (categorie Kinderen & Ouders = `category_ids=34`).
-- Weekoverzicht: `daisycon.py rapport` maakt elke maandag om 6:13 UTC een overzicht per site (kliks, transacties en vergoeding per campagne, kliks per plek, aanmeldstatus, wat de robot deed, meldingen uit het logboek) in de privé-repository `mdl86/sites-rapport` (`LAATSTE.md` en `weken/`). Verdiensten horen niet in de openbare mappen. Werkt sinds 7 december 2026 (deploy key "artikelrobot hetzner rapport" met schrijfrecht; eerste overzicht, week 49, staat erin).
+- Weekoverzicht: `daisycon.py rapport` maakt elke maandag om 6:13 UTC een overzicht per site (kliks, transacties en vergoeding per campagne, kliks per plek, aanmeldstatus, wat de robot deed, meldingen uit het logboek) in de privé-repository `mdl86/sites-rapport` (`LAATSTE.md` en `weken/`). Verdiensten horen niet in de openbare mappen. Werkt sinds 7 december 2026 (deploy key "artikelrobot hetzner rapport" met schrijfrecht; eerste overzicht, week 49, staat erin). Bevat ook Google-cijfers uit Search Console (kliks, vertoningen, positie, verschil met de week ervoor, zoekwoorden, beste pagina's, zoekwoorden op positie 8 tot 20) zodra de sleutel op de server staat.
+- Search Console-koppeling: Google Cloud-project "Sites rapport" (id `primeval-camera-517013-k3`, onder mail@proudkids.nl) met de Search Console API aan; serviceaccount `artikelrobot-rapport@primeval-camera-517013-k3.iam.gserviceaccount.com` (geen rollen in Google Cloud), in Search Console van proudkids.nl toegevoegd met rechten "Beperkt". De sleutel (JSON) maakt de eigenaar zelf en zet hij op de server als `~/artikelrobot/gsc-sleutel.json`. Energieverstand staat onder info@energieverstand.nl; daar moet dezelfde robotgebruiker nog als "Beperkt" bij.
 - AdSense: later, net als bij energieverstand. Dan is een door Google gecertificeerde cookiemelding nodig (bij Complianz een betaald pakket).
 - Kosten: de Claude-API, ruwweg een paar tientallen centen per nieuw artikel en minder per herziening. Deze site gebruikt de algemene sleutel; energieverstand heeft een eigen sleutel, dus de kosten van proudkids zijn in console.anthropic.com te zien als wat op de algemene sleutel staat. Hosting valt onder het Starter-pakket van mijn.host.
 
 ## Open
 
+- Plan (7 december 2026, doel: binnen 6 maanden 2.000 à 5.000 bezoekers per week en de eerste inkomsten): 1) meten (Search Console in het weekoverzicht), 2) rekenhulpen bouwen (eerste: uitgerekende datum; daarna onder meer zwangerschapsweek, kinderopvangtoeslag, TOG-slaapzak, kinderfietsmaat, babynamen), 3) hoofdpagina per leeftijdsfase en automatische interne links, 4) wekelijks de artikelen op positie 8 tot 20 verbeteren, 5) betrouwbaarheid (werkwijzepagina, gestructureerde gegevens, snelheid), 6) links van andere sites, 7) nieuwsbrief en Pinterest, 8) prijstabellen en later AdSense. Risico: Google straft massaal geproduceerde AI-teksten; liever minder en beter, met tools die anderen niet hebben.
 - Later (op verzoek van de eigenaar uitgesteld, 7 december 2026): een nieuwsbrief (ouders blijven jaren doelgroep) en Pinterest (elk nieuw artikel automatisch als pin). AdSense pas bij meer artikelen en bezoekers.
 - Over een paar dagen kijken welke aangevraagde Daisycon-campagnes zijn goedgekeurd (gebeurt vanzelf in de nachtelijke run; staat ook in het weekoverzicht).
 - Begin januari: de kerstbanner (advertentie 1810680) staat vast als voorkeur in `tools/robot/robot.json` (`daisycon_banner_voorkeur`). Na december die regel leegmaken, dan kiest het script de nieuwste brede banner van Mijn Hummeltje.
