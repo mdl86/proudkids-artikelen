@@ -1,12 +1,46 @@
 [
  {
+  "programma_id": 12921,
+  "advertentie_id": 1730705,
+  "vorm": "blok",
+  "link": "https://lt45.net/c/?si=12921&li=1730705&wi=420918&ws=homepage",
+  "beeld": "https://static-dscn.net/12921/1730705/?wi=420918&ws=homepage",
+  "breedte": 300,
+  "hoogte": 250,
+  "bijgewerkt": "2023-08-22 10:52:49",
+  "programma": "Goedgemerkt (NL / BENL)"
+ },
+ {
+  "programma_id": 16616,
+  "advertentie_id": 1715130,
+  "vorm": "blok",
+  "link": "https://jf79.net/c/?si=16616&li=1715130&wi=420918&ws=homepage",
+  "beeld": "https://static-dscn.net/16616/1715130/?wi=420918&ws=homepage",
+  "breedte": 300,
+  "hoogte": 250,
+  "bijgewerkt": "2021-10-29 16:51:58",
+  "programma": "Mijn Hummeltje (NL)"
+ },
+ {
+  "programma_id": 12921,
+  "advertentie_id": 1754802,
+  "vorm": "breed",
+  "link": "https://lt45.net/c/?si=12921&li=1754802&wi=420918&ws=homepage",
+  "beeld": "https://static-dscn.net/12921/1754802/?wi=420918&ws=homepage",
+  "breedte": 1334,
+  "hoogte": 417,
+  "bijgewerkt": "2023-08-22 10:52:50",
+  "programma": "Goedgemerkt (NL / BENL)"
+ },
+ {
   "programma_id": 16616,
   "advertentie_id": 1810680,
+  "vorm": "breed",
   "link": "https://jf79.net/c/?si=16616&li=1810680&wi=420918&ws=homepage",
   "beeld": "https://static-dscn.net/16616/1810680/?wi=420918&ws=homepage",
   "breedte": 960,
   "hoogte": 125,
-  "bijgewerkt": "",
+  "bijgewerkt": "2023-12-03 21:46:55",
   "programma": "Mijn Hummeltje (NL)"
  }
 ]

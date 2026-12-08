@@ -6,5 +6,6 @@ Formaat: aanbieder | netwerk | link | waarvoor (bijvoorbeeld: kinderwagen, autos
 De regels tussen de daisycon-markeringen hieronder worden elke nacht automatisch bijgewerkt door `tools/robot/daisycon.py`: alleen campagnes waarvoor deze site bij Daisycon is goedgekeurd. Staat er niets tussen, dan komen er geen affiliatelinks in artikelen. Zet links van andere netwerken onder de markeringen.
 
 <!-- daisycon: begin (automatisch bijgewerkt, niet met de hand wijzigen) -->
+Goedgemerkt (NL / BENL) | Daisycon | https://lt45.net/c/?si=12921&li=1730703&wi=420918&ws=artikel | winkel: www.goedgemerkt.nl
 Mijn Hummeltje (NL) | Daisycon | https://jf79.net/c/?si=16616&li=1715124&wi=420918&ws=artikel | winkel: mijn-hummeltje.nl
 <!-- daisycon: eind -->
