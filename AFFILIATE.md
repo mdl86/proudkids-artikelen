@@ -8,4 +8,5 @@ De regels tussen de daisycon-markeringen hieronder worden elke nacht automatisch
 <!-- daisycon: begin (automatisch bijgewerkt, niet met de hand wijzigen) -->
 Goedgemerkt (NL / BENL) | Daisycon | https://lt45.net/c/?si=12921&li=1730703&wi=420918&ws=artikel | winkel: www.goedgemerkt.nl
 Mijn Hummeltje (NL) | Daisycon | https://jf79.net/c/?si=16616&li=1715124&wi=420918&ws=artikel | winkel: mijn-hummeltje.nl
+Little Dutch (NL) | Daisycon | https://aff.little-dutch.com/c/?si=19527&li=1838063&wi=420918&ws=artikel | winkel: little-dutch.com
 <!-- daisycon: eind -->
