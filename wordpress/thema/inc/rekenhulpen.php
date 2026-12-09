@@ -12,12 +12,13 @@ function ev_rekenhulp_uitgerekende_datum() {
 	ob_start();
 	?>
 	<div class="ev-rekenhulp" data-rekenhulp="uitgerekende-datum">
-		<p class="ev-rekenhulp__titel">Bereken je uitgerekende datum</p>
+		<p class="ev-rekenhulp__titel">Bereken je uitgerekende datum en hoeveel weken je zwanger bent</p>
 		<form class="ev-rekenhulp__form" novalidate>
 			<fieldset class="ev-rekenhulp__keuze">
 				<legend>Waar ga je van uit?</legend>
 				<label><input type="radio" name="methode" value="menstruatie" checked> De eerste dag van mijn laatste menstruatie</label>
 				<label><input type="radio" name="methode" value="eisprong"> De datum van de eisprong of bevruchting</label>
+				<label><input type="radio" name="methode" value="uitgerekend"> De uitgerekende datum die ik al weet</label>
 			</fieldset>
 			<div class="ev-rekenhulp__velden">
 				<label class="ev-rekenhulp__veld">

@@ -37,9 +37,10 @@
 
 		function methode() { return form.querySelector('input[name="methode"]:checked').value; }
 		function wissel() {
-			var m = methode() === 'menstruatie';
-			cyclusVeld.hidden = !m;
-			labelDatum.textContent = m ? 'Eerste dag laatste menstruatie' : 'Datum van de eisprong of bevruchting';
+			var m = methode();
+			cyclusVeld.hidden = m !== 'menstruatie';
+			labelDatum.textContent = m === 'menstruatie' ? 'Eerste dag laatste menstruatie'
+				: (m === 'eisprong' ? 'Datum van de eisprong of bevruchting' : 'Je uitgerekende datum');
 		}
 		form.querySelectorAll('input[name="methode"]').forEach(function (r) { r.addEventListener('change', wissel); });
 		wissel();
@@ -53,34 +54,61 @@
 			e.preventDefault();
 			var datum = datumUit(form.datum.value);
 			if (!datum) { return fout('Vul een datum in.'); }
+			var m = methode();
 			var start; // dag 0 van de zwangerschap (rekenkundig: eerste dag laatste menstruatie)
-			if (methode() === 'menstruatie') {
+			if (m === 'menstruatie') {
 				var cyclus = parseInt(form.cyclus.value, 10);
 				if (!(cyclus >= 21 && cyclus <= 45)) { return fout('Vul een cycluslengte tussen 21 en 45 dagen in.'); }
 				start = plus(datum, cyclus - 28);
-			} else {
+			} else if (m === 'eisprong') {
 				start = plus(datum, -14);
+			} else {
+				start = plus(datum, -280); // de uitgerekende datum is 40 weken na dag 0
 			}
 			var vandaag = new Date(); vandaag.setHours(12, 0, 0, 0);
 			var duur = verschil(start, vandaag);
-			if (verschil(datum, vandaag) < 0) { return fout('Die datum ligt in de toekomst. Kies een datum die al geweest is.'); }
-			if (duur > 44 * 7) { return fout('Die datum ligt meer dan 44 weken terug. Kies een recentere datum.'); }
+			if (m === 'uitgerekend') {
+				if (duur < 0) { return fout('Die uitgerekende datum ligt meer dan 40 weken vooruit. Kijk de datum nog eens na.'); }
+				if (duur > 43 * 7) { return fout('Die uitgerekende datum ligt meer dan 3 weken terug. Kijk de datum nog eens na.'); }
+			} else {
+				if (verschil(datum, vandaag) < 0) { return fout('Die datum ligt in de toekomst. Kies een datum die al geweest is.'); }
+				if (duur > 44 * 7) { return fout('Die datum ligt meer dan 44 weken terug. Kies een recentere datum.'); }
+			}
 
 			var ad = plus(start, 280);
 			var dagNa = plus(ad, 1);
-			var rijen = [
-				['13 wekenecho (als je die wilt)', kort(plus(start, 12 * 7 + 3)) + ' t/m ' + kort(plus(start, 14 * 7 + 3))],
+			var rijen = [];
+			// Volgens het RIVM kun je nog tot 1 januari 2028 voor de 13 wekenecho kiezen; daarna vervalt deze regel vanzelf.
+			var stop13 = new Date(2028, 0, 1, 12);
+			var van13 = plus(start, 12 * 7 + 3), tot13 = plus(start, 14 * 7 + 3);
+			if (verschil(van13, stop13) > 0) {
+				if (verschil(tot13, stop13) <= 0) { tot13 = plus(stop13, -1); }
+				rijen.push(['13 wekenecho (als je die wilt)', kort(van13) + ' t/m ' + kort(tot13)]);
+			}
+			rijen = rijen.concat([
 				['20 wekenecho', kort(plus(start, 18 * 7)) + ' t/m ' + kort(plus(start, 21 * 7))],
 				['Zwangerschapsverlof gaat in', 'tussen ' + kort(plus(dagNa, -42)) + ' en ' + kort(plus(dagNa, -28))],
 				['Normale periode om te bevallen (37 tot 42 weken)', kort(plus(start, 37 * 7)) + ' t/m ' + kort(plus(start, 42 * 7))],
 				['41 weken zwanger', kort(plus(start, 41 * 7))]
-			];
+			]);
 
 			var nodes = [];
-			nodes.push(el('p', 'Je uitgerekende datum', 'ev-rekenhulp__label'));
-			nodes.push(el('p', lang(ad), 'ev-rekenhulp__datum'));
-			if (duur >= 0) {
-				nodes.push(el('p', 'Vandaag ben je ' + weken(duur) + ' zwanger (' + Math.floor(duur / 7) + '+' + (duur % 7) + ').', 'ev-rekenhulp__nu'));
+			var notatie = Math.floor(duur / 7) + '+' + (duur % 7);
+			var rest = verschil(vandaag, ad); // dagen tot de uitgerekende datum
+			var resttekst = rest > 1 ? 'Het is nog ' + rest + ' dagen tot je uitgerekende datum'
+				: (rest === 1 ? 'Morgen is je uitgerekende datum'
+				: (rest === 0 ? 'Vandaag is je uitgerekende datum'
+				: 'Je uitgerekende datum was ' + (-rest) + (rest === -1 ? ' dag' : ' dagen') + ' geleden'));
+			if (m === 'uitgerekend') {
+				nodes.push(el('p', 'Vandaag ben je', 'ev-rekenhulp__label'));
+				nodes.push(el('p', weken(duur) + ' zwanger', 'ev-rekenhulp__datum'));
+				nodes.push(el('p', 'Dat schrijf je als ' + notatie + '. ' + resttekst + (rest > 1 || rest < 0 ? ', ' + lang(ad) : '') + '.', 'ev-rekenhulp__nu'));
+			} else {
+				nodes.push(el('p', 'Je uitgerekende datum', 'ev-rekenhulp__label'));
+				nodes.push(el('p', lang(ad), 'ev-rekenhulp__datum'));
+				if (duur >= 0) {
+					nodes.push(el('p', 'Vandaag ben je ' + weken(duur) + ' zwanger (' + notatie + '). ' + resttekst + '.', 'ev-rekenhulp__nu'));
+				}
 			}
 			var tabel = el('table'), kop = el('thead'), rij = el('tr');
 			rij.append(el('th', 'Wat'), el('th', 'Wanneer'));
