@@ -44,10 +44,6 @@
   "versie": 3
  },
  {
-  "slug": "uitgerekende-datum-berekenen",
-  "versie": 3
- },
- {
   "slug": "tijd-voor-zindelijkheid",
   "versie": 1
  },
@@ -58,5 +54,9 @@
  {
   "slug": "zwangerschapsverlof",
   "versie": 1
+ },
+ {
+  "slug": "uitgerekende-datum-berekenen",
+  "versie": 4
  }
 ]
