@@ -2,14 +2,14 @@
 
 Lees dit eerst in elk gesprek over deze site. Werk het bij aan het eind van een gesprek waarin iets is veranderd: zet de datum bovenaan, pas de regels aan die niet meer kloppen, en zet wat je niet zeker weet onder "Onbekend". Geen wachtwoorden, sleutels of persoonsgegevens in dit bestand: de map is openbaar.
 
-Laatst bijgewerkt: 7 december 2026 (avond: advertentieplekken, links in bestaande artikelen, zelf aanmelden bij campagnes, waarschuwingen in weekoverzicht).
+Laatst bijgewerkt: 9 december 2026 (verlofrekenhulp en artikel zwangerschapsverlof live, thema 1.0.7; volgorde voor tools en datasets op beide sites).
 
 ## De site
 
 - Adres: https://proudkids.nl. Nederlandstalige informatiesite voor ouders: zwangerschap, baby, peuter, kleuter, schoolkids. Ondertitel "Informatie over kinderen".
 - Hosting en domein: mijn.host, Starter-pakket (gedeeld met zwolsblond.nl en energieverstand.nl; daarmee is het pakket vol). Nameservers van mijn.host, https via Let's Encrypt.
 - WordPress, sitetaal Nederlands, tijdzone Amsterdam, adressen in de vorm `/titel/`.
-- Thema: Proudkids 1.0.5 (bron in `wordpress/thema/`), live sinds 7 december 2026. Toont Daisycon-banners die de plugin aanlevert op vijf plekken (zie Geld). Heeft rekenhulpen: een alinea met alleen `[rekenhulp:naam]` in een artikel wordt een rekenhulp (`inc/rekenhulpen.php`, `assets/js/rekenhulpen.js`; rekent in de browser, slaat niets op). Nu: `uitgerekende-datum`.
+- Thema: Proudkids 1.0.7 (bron in `wordpress/thema/`), live sinds 9 december 2026 (als `proudkids.zip` geüpload via Weergave > Thema's; daarvoor draaide 1.0.6). De themamap op de site heet `proudkids`. Toont Daisycon-banners die de plugin aanlevert op vijf plekken (zie Geld). Heeft rekenhulpen: een alinea met alleen `[rekenhulp:naam]` in een artikel wordt een rekenhulp (`inc/rekenhulpen.php`, `assets/js/rekenhulpen.js`; rekent in de browser, slaat niets op). Nu: `uitgerekende-datum` en `verlof` (zwangerschaps- en bevallingsverlof met de uiterste data voor partnerverlof en ouderschapsverlof; rekent ook voor een tweeling of meerling en met de echte geboortedatum). Op een telefoon staat de uitkomst van een rekenhulp per regel onder elkaar. Testen zonder WordPress: de rekenregels zijn nagerekend met de voorbeelden van de Rijksoverheid (5 + 11 weken, 8 + 10 weken, meerling 4 + 16 weken).
 - Plugins: Proudkids – artikelen ophalen 1.5.0 (bron in `wordpress/plugin/`, live sinds 7 december 2026; kent brede en blokbanners; accepteert foto's van images.pexels.com en pixabay.com/get en haalt ze naar de eigen mediabibliotheek; haalt ook `banners.json` op), LiteSpeed Cache, Site Kit by Google, Complianz (cookiemelding), WP Consent API, Imunify Security.
 - Contact op de site: info@proudkids.nl (mail komt aan, getest 7 december 2026). Geen naam, bedrijfsnaam, adres of KVK-nummer op de site: uitdrukkelijke wens van de eigenaar. In Complianz staat als eigenaar alleen "Proudkids" en als adres alleen "Nederland".
 - Medische disclaimer in de footer en de pagina "Geen medisch advies".
@@ -47,7 +47,7 @@ Er is geen geplande taak in de cloud voor deze site. Zet er ook geen aan zolang 
 
 ## Artikelen
 
-Met bronnen, in `artikelen/` (12):
+Met bronnen, in `artikelen/` (15):
 
 | Datum | Artikel | Soort |
 |---|---|---|
@@ -63,13 +63,16 @@ Met bronnen, in `artikelen/` (12):
 | 6 dec 2026 | babyuitzet | herzien |
 | 7 dec 2026 | s-nachts-zindelijk-worden | nieuw |
 | 7 dec 2026 | uitgerekende-datum-berekenen | nieuw, met rekenhulp (met de hand geschreven, aparte controleur) |
+| 8 dec 2026 | tijd-voor-zindelijkheid | herzien |
+| 9 dec 2026 | populairste-babynamen-2026 | nieuw |
+| 9 dec 2026 | zwangerschapsverlof | nieuw, met rekenhulp `verlof` (met de hand geschreven, aparte controleur; titel "Zwangerschapsverlof berekenen") |
 
-Nog in de oude JouwWeb-versie online (10):
+Nog in de oude JouwWeb-versie online (9):
 
 - Met een concept in `concepten/`: babyvoeding, een-slaapritme-opbouwen-voor-je-baby, kleuter-ontwikkeling, krampjes-herkennen-en-verlichten, peuter-slaapt-slecht-en-jij-dus-ook-hier-vind-je-rust, peuters-dealen-met-driftbuien.
-- Zonder concept: tijd-voor-zindelijkheid, 5x-verantwoorde-traktaties, de-10-leukste-gratis-uitjes-met-kinderen-in-nederland, de-leukste-babykamertrends-van-2025.
+- Zonder concept: 5x-verantwoorde-traktaties, de-10-leukste-gratis-uitjes-met-kinderen-in-nederland, de-leukste-babykamertrends-van-2025.
 
-Volgende runs: herzien op 8 december is `tijd-voor-zindelijkheid`, nieuw op 9 december is `populairste-babynamen-2026` (seizoen: piek januari).
+Volgende runs: de robot volgt `HERZIEN.md` en `ONDERWERPEN.md`. Onderwerp 18 (`zwangerschapsverlof`) bestaat nu en wordt dus overgeslagen.
 
 `ONDERWERPEN.md` is op 7 december aangevuld (nu 66 onderwerpen): uit de Search Console-data babynamen 2026, jongens- en meisjesnamen 2026, babykamertrends 2026 (piek januari/februari) en kind wil niet eten per leeftijd, hoog in de lijst; `kinderwagen-kopen-waar-op-letten` omhoog; bij de Daisycon-campagnes onder meer kinderfiets, speelgoed, voorlezen, babykamer, naamstickers, oppas, dierentuin, knutselen en STEM-speelgoed; plus seizoensonderwerpen (cadeau per leeftijd, vakantie met baby, zon, RS-virus, Sinterklaas, kinderfeestje).
 
@@ -102,6 +105,13 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 ## Open
 
 - Plan (7 december 2026, doel: binnen 6 maanden 2.000 à 5.000 bezoekers per week en de eerste inkomsten): 1) meten (Search Console in het weekoverzicht), 2) rekenhulpen bouwen (eerste: uitgerekende datum; daarna onder meer zwangerschapsweek, kinderopvangtoeslag, TOG-slaapzak, kinderfietsmaat, babynamen), 3) hoofdpagina per leeftijdsfase en automatische interne links, 4) wekelijks de artikelen op positie 8 tot 20 verbeteren, 5) betrouwbaarheid (werkwijzepagina, gestructureerde gegevens, snelheid), 6) links van andere sites, 7) nieuwsbrief en Pinterest, 8) prijstabellen en later AdSense. Risico: Google straft massaal geproduceerde AI-teksten; liever minder en beter, met tools die anderen niet hebben.
+- Tools en datasets (9 december 2026, uitgezocht met Ubersuggest, Nederland; afgesproken: alle vier, na elkaar, elke stap eerst goed live). Achtergrond: bij gewone zoekvragen staat het AI-antwoord van Google bovenaan, bij rekenvragen niet; tekst alleen is dus kwetsbaar, een tool of eigen gegevens met een datum niet.
+  1. Verlofrekenhulp op proudkids: klaar en live op 9 december 2026 (`/zwangerschapsverlof/`). "Zwangerschapsverlof berekenen" circa 2.900 zoekopdrachten per maand, moeilijkheid 25.
+  2. Terugleverkosten per leverancier op energieverstand: een tabel met de terugleverkosten en terugleververgoeding per energieleverancier, elke maand vastgelegd met datum en bron, zodat er een reeks ontstaat die later niet na te maken is. Rond "zonder/geen terugleverkosten" circa 8.300 zoekopdrachten per maand over 59 varianten, de grootste drie met moeilijkheid 14 tot 16 en klikprijs 4,60 tot 8,37 euro. Staat nu als gewoon artikel op de lijst van energieverstand (nr. 8, plus nr. 19); het artikel mag eerst komen, de tabel komt er later in.
+  3. Subsidiezoeker thuisbatterij per provincie en gemeente op energieverstand: "subsidie thuisbatterij" 5.400 per maand, moeilijkheid 12; per plaats of provincie samen circa 1.400. Staat als artikel op de lijst (nr. 7).
+  4. Babynamen-database op proudkids (cijfers van de SVB per jaar; eerst nakijken of hergebruik mag): alle varianten samen ruim 20.000 per maand, lage moeilijkheid, maar lage klikprijs (mediaan 0,38 euro). Piek in januari.
+- De robot kent `[rekenhulp:...]` niet. Bij het bijwerken na 90 dagen nakijken dat de alinea met de rekenhulp in `uitgerekende-datum-berekenen` en `zwangerschapsverlof` blijft staan (of de robot leren die alinea te bewaren).
+- In het artikel over zwangerschapsverlof staat bewust geen maximum voor extra verlof bij ziekenhuisopname van het kind: het UWV noemt 9 weken, de Rijksoverheid 10.
 - Later (op verzoek van de eigenaar uitgesteld, 7 december 2026): een nieuwsbrief (ouders blijven jaren doelgroep) en Pinterest (elk nieuw artikel automatisch als pin). AdSense pas bij meer artikelen en bezoekers.
 - Over een paar dagen kijken welke aangevraagde Daisycon-campagnes zijn goedgekeurd (gebeurt vanzelf in de nachtelijke run; staat ook in het weekoverzicht).
 - De kerstbanner (advertentie 1810680) staat als voorkeur met einddatum 31 december 2026 in `robot.json`; daarna kiest het script vanzelf de nieuwste brede banner. Niets meer aan doen.
