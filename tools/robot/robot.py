@@ -34,6 +34,8 @@ UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit
 
 client = anthropic.Anthropic()
 verbruik = []
+OPHAAL_FOUT = {}          # adres -> waarom het ophalen niet lukte (voor het logboek)
+BEZIG = {"slug": "-"}     # onderwerp van deze run (voor het logboek als er iets onverwachts misgaat)
 
 
 def log(t):
@@ -182,13 +184,22 @@ def toegestaan(url):
     return any(host == d or host.endswith("." + d) for d in CFG["bron_domeinen"])
 
 
-def bronnen_zoeken(o):
+def leesbaar_adres(u):
+    """Pdf's en andere downloads kan de robot niet lezen; die slaan we bij het kiezen al over."""
+    pad = (requests.utils.urlparse(u).path or "").lower().rstrip("/")
+    return not pad.endswith((".pdf", "/pdf", ".odt", ".doc", ".docx", ".xls", ".xlsx", ".zip"))
+
+
+def bronnen_zoeken(o, overslaan=()):
     vraagtekst = (
-        f"Onderwerp voor een artikel op een Nederlandse ouderssite: {o['titel']}\n"
+        f"Onderwerp voor een artikel op een Nederlandse informatiesite ({CFG.get('site', '')}): {o['titel']}\n"
         f"Zoekwoorden: {o['zoekwoorden']}\n{o.get('aanwijzing', '')}\n\n"
         "Zoek de beste Nederlandse pagina's die dit onderwerp feitelijk onderbouwen (regels, bedragen, "
-        "adviezen, leeftijden). Kies 5 tot 7 pagina's, liefst van verschillende organisaties. "
+        "adviezen, leeftijden). Kies 8 tot 10 gewone webpagina's, liefst van verschillende organisaties. "
+        "Geen pdf-bestanden of andere downloads: die kunnen we niet lezen. "
         "Geef daarna alleen de adressen, één per regel, zonder verdere tekst.")
+    if overslaan:
+        vraagtekst += ("\n\nDeze adressen zijn al geprobeerd; kies andere pagina's:\n" + "\n".join(overslaan))
     berichten = [{"role": "user", "content": vraagtekst}]
     tools = [{"type": CFG["zoektool"], "name": "web_search", "max_uses": CFG["max_zoekacties"],
               "allowed_domains": CFG["bron_domeinen"]}]
@@ -211,9 +222,9 @@ def bronnen_zoeken(o):
     urls = []
     for u in re.findall(r"https://[^\s)\]>\"']+", tekst):
         u = u.rstrip(".,;")
-        if toegestaan(u) and u not in urls:
+        if toegestaan(u) and leesbaar_adres(u) and u not in urls and u not in overslaan:
             urls.append(u)
-    return urls[: CFG["max_bronnen"]]
+    return urls[: 2 * CFG["max_bronnen"]]
 
 
 def ophalen(url):
@@ -222,9 +233,11 @@ def ophalen(url):
         h = requests.get(url, headers=UA, timeout=30, allow_redirects=True)
         if h.status_code != 200:
             log(f"  niet opgehaald ({h.status_code}): {url}")
+            OPHAAL_FOUT[url] = f"code {h.status_code}"
             return None
         if "html" not in h.headers.get("content-type", "html"):
             log(f"  geen webpagina ({h.headers.get('content-type')}): {url}")
+            OPHAAL_FOUT[url] = "geen webpagina (pdf of download)"
             return None
         t = ""
         if trafilatura:
@@ -236,12 +249,41 @@ def ophalen(url):
         woorden = t.split()
         if len(woorden) < 80:
             log(f"  te weinig tekst ({len(woorden)} woorden): {url}")
+            OPHAAL_FOUT[url] = "te weinig tekst"
             return None
         return {"url": url, "titel": html.unescape(titel.group(1).strip() if titel else url)[:150],
                 "tekst": " ".join(woorden[: CFG["woorden_per_bron"]])}
     except Exception as e:
         log(f"  ophalen mislukt: {url} ({e.__class__.__name__})")
+        OPHAAL_FOUT[url] = e.__class__.__name__
         return None
+
+
+def bronnen_ophalen(urls, maximaal=None):
+    """Haalt adressen op in volgorde tot er genoeg bronnen zijn. Geeft (bronnen, adressen die niet lukten)."""
+    maximaal = CFG["max_bronnen"] if maximaal is None else maximaal
+    bronnen, mis = [], []
+    for u in urls:
+        if len(bronnen) >= maximaal:
+            break
+        b = ophalen(u)
+        if b:
+            bronnen.append(b)
+        else:
+            mis.append(u)
+    return bronnen, mis
+
+
+def fouten_kort(urls):
+    """Korte opsomming voor het logboek: per mislukt adres de site en de reden."""
+    if not urls:
+        return "geen adressen gevonden"
+    stukken = []
+    for u in urls[:8]:
+        host = (requests.utils.urlparse(u).hostname or "?")
+        host = host[4:] if host.startswith("www.") else host
+        stukken.append(host + ": " + OPHAAL_FOUT.get(html.unescape(u), "onbekend"))
+    return "; ".join(stukken)
 
 
 def bronnenblok(bronnen):
@@ -586,6 +628,7 @@ def main():
     if not o:
         log("niets meer te doen")
         return
+    BEZIG["slug"] = o["slug"]
     log(f"{a.soort}: {o['slug']}")
 
     if o.get("concept"):
@@ -597,11 +640,16 @@ def main():
         bronnen = [b for b in (ophalen(u) for u in urls) if b]
     else:
         urls = bronnen_zoeken(o)
-        log(f"{len(urls)} bronnen gevonden")
-        bronnen = [b for b in (ophalen(u) for u in urls) if b]
+        log(f"{len(urls)} adressen gevonden")
+        bronnen, mis = bronnen_ophalen(urls)
+        if len(bronnen) < 4:
+            meer = bronnen_zoeken(o, overslaan=urls)
+            log(f"pas {len(bronnen)} bronnen opgehaald, {len(meer)} extra adressen gezocht")
+            extra, mis2 = bronnen_ophalen(meer, CFG["max_bronnen"] - len(bronnen))
+            bronnen, mis = bronnen + extra, mis + mis2
         log(f"{len(bronnen)} bronnen opgehaald")
         if len(bronnen) < 4:
-            return mislukt(o, a, f"te weinig bronnen ({len(bronnen)})")
+            return mislukt(o, a, f"te weinig bronnen ({len(bronnen)} opgehaald; niet gelukt: {fouten_kort(mis)})")
         art = schrijven(o, bronnen)
         log(f"geschreven: {art['titel']}")
 
@@ -695,14 +743,15 @@ def bijwerken(a):
     datum, pad, d = sorted(kandidaten, key=lambda k: k[0])[0]
     o = {"slug": d["slug"], "titel": d["titel"], "categorie": d["categorie"], "zoekwoorden": d["titel"],
          "aanwijzing": "Zoek de actuele stand van zaken."}
+    BEZIG["slug"] = "bijwerken:" + o["slug"]
     log(f"bijwerken: {o['slug']} (laatst bekeken {datum})")
 
     urls = bronnen_uit_artikel(d["inhoud"])
     bronnen = [b for b in (ophalen(u) for u in urls) if b]
     log(f"{len(bronnen)} van {len(urls)} bronnen opnieuw opgehaald")
     if len(bronnen) < 4:
-        extra_urls = [u for u in bronnen_zoeken(o) if u not in urls]
-        bronnen += [b for b in (ophalen(u) for u in extra_urls) if b]
+        extra_urls = [u for u in bronnen_zoeken(o, overslaan=urls) if u not in urls]
+        bronnen += bronnen_ophalen(extra_urls, CFG["max_bronnen"] - len(bronnen))[0]
         log(f"aangevuld tot {len(bronnen)} bronnen")
     if len(bronnen) < 4:
         o["slug"] = "bijwerken:" + o["slug"]
@@ -751,13 +800,45 @@ def bijwerken(a):
     log(f"verslag controle: {c['verslag']}")
 
 
+def meld_in_logboek(slug, reden, proef=False):
+    """Zet een mislukte run in het logboek op GitHub, zodat de reden ook zonder het serverlog te zien is.
+    Het weekoverzicht leest deze regels mee. Mag zelf nooit een run laten struikelen."""
+    try:
+        reden = re.sub(r"sk-[A-Za-z0-9_-]{6,}", "sk-...", " ".join(str(reden).split()))[:400]
+        regel = f"{DATUM} | {slug} | mislukt | {reden} | {kosten()}\n"
+        if proef:
+            log("proef: niet in het logboek gezet: " + regel.strip())
+            return
+        with (ROOT / "tools/robot/logboek.txt").open("a", encoding="utf-8") as f:
+            f.write(regel)
+        git("add", "tools/robot/logboek.txt")
+        if git("commit", "-q", "-m", f"Robot: mislukt ({slug})", "--", "tools/robot/logboek.txt").returncode:
+            return
+        for _ in range(2):
+            git("pull", "--rebase", "--autostash", "-q", "origin", "main")
+            if git("push", "-q", "origin", "main").returncode == 0:
+                return
+            time.sleep(10)
+    except Exception as e:
+        log(f"logboek bijwerken mislukt ({e.__class__.__name__})")
+
+
 def mislukt(o, a, reden):
     s = staat()
     s[sleutel(o["slug"])] = s.get(sleutel(o["slug"]), 0) + 1
     staat_opslaan(s)
     log(f"MISLUKT {o['slug']}: {reden} | {kosten()}")
+    meld_in_logboek(o["slug"], reden, a.proef)
     sys.exit(1)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as e:
+        if isinstance(e.code, str):  # bijvoorbeeld "API bleef fouten geven"
+            meld_in_logboek(BEZIG["slug"], e.code, "--proef" in sys.argv)
+        raise
+    except Exception as e:
+        meld_in_logboek(BEZIG["slug"], f"onverwachte fout: {e.__class__.__name__}: {e}", "--proef" in sys.argv)
+        raise
