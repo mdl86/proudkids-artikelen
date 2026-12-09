@@ -38,9 +38,46 @@ function ev_rekenhulp_uitgerekende_datum() {
 	return ob_get_clean();
 }
 
+function ev_rekenhulp_verlof() {
+	ob_start();
+	?>
+	<div class="ev-rekenhulp" data-rekenhulp="verlof">
+		<p class="ev-rekenhulp__titel">Bereken je zwangerschaps- en bevallingsverlof</p>
+		<form class="ev-rekenhulp__form" novalidate>
+			<div class="ev-rekenhulp__velden">
+				<label class="ev-rekenhulp__veld">
+					<span>Uitgerekende datum</span>
+					<input type="date" name="datum" required>
+				</label>
+				<label class="ev-rekenhulp__veld">
+					<span data-label-geboren>Geboortedatum (alleen als je kind er al is)</span>
+					<input type="date" name="geboren">
+				</label>
+			</div>
+			<fieldset class="ev-rekenhulp__keuze">
+				<legend>Hoeveel kinderen verwacht je?</legend>
+				<label><input type="radio" name="aantal" value="een" checked> Eén kind</label>
+				<label><input type="radio" name="aantal" value="meerling"> Een tweeling of meerling</label>
+			</fieldset>
+			<fieldset class="ev-rekenhulp__keuze">
+				<legend>Wanneer wil je met verlof?</legend>
+				<label><input type="radio" name="start" value="0" checked> <span data-start="0">6 weken van tevoren (zo vroeg mogelijk)</span></label>
+				<label><input type="radio" name="start" value="1"> <span data-start="1">5 weken van tevoren</span></label>
+				<label><input type="radio" name="start" value="2"> <span data-start="2">4 weken van tevoren (zo laat mogelijk)</span></label>
+			</fieldset>
+			<button type="submit" class="ev-rekenhulp__knop">Bereken</button>
+		</form>
+		<div class="ev-rekenhulp__uitkomst" aria-live="polite" hidden></div>
+		<p class="ev-rekenhulp__let-op">Dit is een berekening met de regels voor werknemers van het UWV en de Rijksoverheid. Ziektedagen in de weken waarin je al met verlof mocht, een ziekenhuisopname van je kind en afspraken in je cao kunnen de uitkomst veranderen. Vraag je werkgever of het UWV naar de data die voor jou gelden. Je gegevens blijven op je eigen telefoon of computer; ze worden niet opgeslagen of verstuurd.</p>
+	</div>
+	<?php
+	return ob_get_clean();
+}
+
 function ev_rekenhulpen() {
 	return array(
 		'uitgerekende-datum' => 'ev_rekenhulp_uitgerekende_datum',
+		'verlof'             => 'ev_rekenhulp_verlof',
 	);
 }
 

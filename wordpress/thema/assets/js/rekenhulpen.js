@@ -102,7 +102,143 @@
 		});
 	}
 
-	var hulpen = { 'uitgerekende-datum': uitgerekendeDatum };
+	/* Zelfde dag een aantal maanden later; bestaat die dag niet (31 augustus + 6 maanden), dan de laatste dag van de maand. */
+	function plusMaanden(datum, maanden) {
+		var d = new Date(datum.getFullYear(), datum.getMonth() + maanden, 1, 12);
+		var laatste = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+		d.setDate(Math.min(datum.getDate(), laatste));
+		return d;
+	}
+	function tabel(rijen) {
+		var t = el('table'), kop = el('thead'), rij = el('tr');
+		rij.append(el('th', 'Wat'), el('th', 'Wanneer'));
+		kop.append(rij);
+		var lijf = el('tbody');
+		rijen.forEach(function (r) {
+			var tr = el('tr');
+			var wanneer = el('td', r[1]);
+			wanneer.setAttribute('data-label', 'Wanneer');
+			tr.append(el('td', r[0]), wanneer);
+			lijf.append(tr);
+		});
+		t.append(kop, lijf);
+		var figuur = el('figure', '', 'wp-block-table ev-stapel');
+		figuur.append(t);
+		return figuur;
+	}
+
+	/*
+	 * Zwangerschaps- en bevallingsverlof (regels UWV en Rijksoverheid, werknemers):
+	 * - verlof gaat in tussen 6 en 4 weken (meerling: 10 en 8) voor de dag na de uitgerekende datum;
+	 * - zwangerschapsverlof loopt tot en met de dag van de bevalling;
+	 * - bevallingsverlof begint de dag na de geboorte en duurt minstens 10 weken;
+	 * - samen minstens 16 weken (meerling: 20): wat voor de geboorte niet is opgenomen, komt erachteraan.
+	 * ad = uitgerekende datum, keuze = 0, 1 of 2 weken later dan de vroegste dag, geboren = geboortedatum of null.
+	 */
+	function berekenVerlof(ad, meerling, keuze, geboren) {
+		var voor = meerling ? 10 : 6;
+		var totaal = meerling ? 20 : 16;
+		var dagNa = plus(ad, 1);
+		var vroegst = plus(dagNa, -voor * 7);
+		var laatst = plus(dagNa, -(voor - 2) * 7);
+		var gekozen = plus(vroegst, keuze * 7);
+		var b = geboren || ad;
+		var eersteNa = plus(b, 1);
+		var voorVerlofGeboren = verschil(eersteNa, gekozen) >= 0;
+		var start = voorVerlofGeboren ? eersteNa : gekozen;
+		var eindA = plus(start, totaal * 7);
+		var eindB = plus(eersteNa, 70);
+		var einde = plus(verschil(eindA, eindB) > 0 ? eindB : eindA, -1);
+		var zwDagen = voorVerlofGeboren ? 0 : verschil(start, b) + 1;
+		var bevDagen = verschil(eersteNa, einde) + 1;
+		return {
+			vroegst: vroegst, laatst: laatst, gekozen: gekozen, start: start, geboorte: b,
+			eersteNa: eersteNa, einde: einde, zwDagen: zwDagen, bevDagen: bevDagen,
+			voorVerlofGeboren: voorVerlofGeboren
+		};
+	}
+
+	function verlof(blok) {
+		var form = blok.querySelector('form');
+		var uit = blok.querySelector('.ev-rekenhulp__uitkomst');
+		var labelGeboren = blok.querySelector('[data-label-geboren]');
+
+		function meerling() { return form.querySelector('input[name="aantal"]:checked').value === 'meerling'; }
+		function wissel() {
+			var voor = meerling() ? 10 : 6;
+			var teksten = [
+				voor + ' weken van tevoren (zo vroeg mogelijk)',
+				(voor - 1) + ' weken van tevoren',
+				(voor - 2) + ' weken van tevoren (zo laat mogelijk)'
+			];
+			blok.querySelectorAll('[data-start]').forEach(function (s) {
+				s.textContent = teksten[+s.getAttribute('data-start')];
+			});
+			labelGeboren.textContent = meerling()
+				? 'Geboortedatum van het laatste kind (alleen als je kinderen er al zijn)'
+				: 'Geboortedatum (alleen als je kind er al is)';
+		}
+		form.querySelectorAll('input[name="aantal"]').forEach(function (r) { r.addEventListener('change', wissel); });
+		wissel();
+
+		function fout(tekst) {
+			uit.hidden = false;
+			uit.replaceChildren(el('p', tekst, 'ev-rekenhulp__fout'));
+		}
+
+		form.addEventListener('submit', function (e) {
+			e.preventDefault();
+			var ad = datumUit(form.datum.value);
+			if (!ad) { return fout('Vul je uitgerekende datum in.'); }
+			var vandaag = new Date(); vandaag.setHours(12, 0, 0, 0);
+			if (verschil(vandaag, ad) > 45 * 7) { return fout('Die uitgerekende datum ligt meer dan 45 weken vooruit. Kijk de datum nog eens na.'); }
+			if (verschil(ad, vandaag) > 366) { return fout('Die uitgerekende datum ligt meer dan een jaar terug. Kijk de datum nog eens na.'); }
+			var geboren = null;
+			if (form.geboren.value) {
+				geboren = datumUit(form.geboren.value);
+				if (!geboren) { return fout('Vul een geldige geboortedatum in, of laat het veld leeg.'); }
+				if (verschil(geboren, vandaag) < 0) { return fout('Die geboortedatum ligt in de toekomst. Laat het veld leeg als je kind er nog niet is.'); }
+				if (verschil(geboren, ad) > 16 * 7 || verschil(ad, geboren) > 4 * 7) { return fout('De geboortedatum ligt ver van de uitgerekende datum. Kijk beide data nog eens na.'); }
+			}
+			var m = meerling();
+			var keuze = parseInt(form.querySelector('input[name="start"]:checked').value, 10) || 0;
+			var v = berekenVerlof(ad, m, keuze, geboren);
+			var kind = m ? 'je kinderen' : 'je kind';
+
+			var nodes = [];
+			nodes.push(el('p', v.voorVerlofGeboren ? 'Je bevallingsverlof gaat in op' : 'Je zwangerschapsverlof gaat in op', 'ev-rekenhulp__label'));
+			nodes.push(el('p', lang(v.start), 'ev-rekenhulp__datum'));
+			var totaalTekst = 'Samen is dat ' + weken(v.zwDagen + v.bevDagen) + ' verlof.';
+			nodes.push(el('p', geboren
+				? 'Je verlof loopt tot en met ' + lang(v.einde) + '. ' + totaalTekst
+				: 'Word' + (m ? 'en ' : 't ') + kind + ' op de uitgerekende datum geboren, dan loopt je verlof tot en met ' + lang(v.einde) + '. ' + totaalTekst, 'ev-rekenhulp__nu'));
+
+			var rijen = [];
+			if (!v.voorVerlofGeboren) {
+				rijen.push(['Vroegste dag om met verlof te gaan', kort(v.vroegst)]);
+				rijen.push(['Uiterste dag om met verlof te gaan', kort(v.laatst)]);
+				rijen.push(['Verlof aanvragen bij je werkgever', 'uiterlijk ' + kort(plus(v.gekozen, -21))]);
+				rijen.push(['Zwangerschapsverlof', kort(v.start) + ' t/m ' + kort(v.geboorte) + ' (' + weken(v.zwDagen) + ')']);
+			}
+			rijen.push(['Bevallingsverlof', kort(v.eersteNa) + ' t/m ' + kort(v.einde) + ' (' + weken(v.bevDagen) + ')']);
+			nodes.push(tabel(rijen));
+
+			nodes.push(el('p', 'Verlof voor je partner en ouderschapsverlof', 'ev-rekenhulp__kop'));
+			nodes.push(tabel([
+				['Geboorteverlof voor je partner (1 werkweek)', 'opnemen uiterlijk ' + kort(plus(v.geboorte, 28))],
+				['Aanvullend geboorteverlof voor je partner (maximaal 5 weken)', 'opnemen binnen 6 maanden, tot ' + kort(plusMaanden(v.geboorte, 6))],
+				['Betaald ouderschapsverlof (9 weken per ouder)', 'opnemen in het eerste jaar, tot ' + kort(plusMaanden(v.geboorte, 12))],
+				['Ouderschapsverlof in totaal (26 weken per ouder, per kind)', 'opnemen tot de achtste verjaardag, ' + kort(plusMaanden(v.geboorte, 96))]
+			]));
+			if (!geboren) {
+				nodes.push(el('p', 'Alle data gaan uit van een geboorte op de uitgerekende datum. Vul na de geboorte de echte datum in, dan reken je opnieuw.', 'ev-rekenhulp__let-op'));
+			}
+			uit.hidden = false;
+			uit.replaceChildren.apply(uit, nodes);
+		});
+	}
+
+	var hulpen = { 'uitgerekende-datum': uitgerekendeDatum, 'verlof': verlof };
 	document.querySelectorAll('[data-rekenhulp]').forEach(function (blok) {
 		var f = hulpen[blok.getAttribute('data-rekenhulp')];
 		if (f) { f(blok); }
