@@ -136,6 +136,7 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 - Met de hand: `~/artikelrobot/draai.sh proudkids <nieuw|herzien|bijwerken>` (met `--proef` om niets te publiceren). Log: `~/artikelrobot/logs/proudkids.log`.
 - De code van de robot is gelijk aan die in `mdl86/energieverstand-artikelen`; wijzig hem in beide mappen.
 - Sinds 9 december 2026 zet de robot een mislukte run of onverwachte fout met de reden in `tools/robot/logboek.txt` en pusht dat (commit `Robot: mislukt (<slug>)`); het weekoverzicht neemt die regels mee. Daarvoor stond de reden alleen in het serverlog. Ook nieuw: bij het zoeken slaat hij pdf's en andere downloads over, vraagt 8 tot 10 adressen en doet zo nodig één tweede zoekronde. Aanleiding en test: zie de STATUS van energieverstand ("De robot op de server"). De eerste run met de echte API is `herzien` van donderdag 10 december.
+- Sinds 9 december 2026 (avond) leest de robot ook pdf's en probeert hij bij een mislukt onderwerp (nieuw of herzien) in dezelfde run het volgende, hooguit 3 (`onderwerpen_per_run`). Zie de STATUS van energieverstand.
 
 ## Privacy
 
