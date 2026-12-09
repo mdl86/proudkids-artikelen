@@ -11,7 +11,7 @@ command -v git >/dev/null || { echo "Git ontbreekt. Eerst: sudo apt install -y g
 if [ ! -x venv/bin/python ]; then
   python3 -m venv venv 2>/dev/null || { echo "Eerst: sudo apt install -y python3-venv"; exit 1; }
 fi
-venv/bin/pip install -q --upgrade anthropic requests trafilatura google-auth
+venv/bin/pip install -q --upgrade anthropic requests trafilatura google-auth pypdf
 
 if [ ! -f .env ]; then
   read -rs -p "Plak je Anthropic API-sleutel en druk Enter: " A; echo

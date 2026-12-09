@@ -19,6 +19,16 @@ try:
 except ImportError:
     trafilatura = None
 
+try:
+    import pypdf
+except ImportError:  # installeert zichzelf in de venv van de robot; lukt dat niet, dan slaan we pdf's over
+    try:
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pypdf"], check=True, timeout=180,
+                       capture_output=True)
+        import pypdf
+    except Exception:
+        pypdf = None
+
 HIER = pathlib.Path(__file__).resolve().parent
 ROOT = HIER.parent.parent
 CFG = json.loads((HIER / "robot.json").read_text(encoding="utf-8"))
@@ -94,7 +104,7 @@ def seizoen(d, maand=None):
     return "nu" if any((p - maand) % 12 <= 2 for p in pieken) else "wacht"
 
 
-def kies(soort, slug=None):
+def kies(soort, slug=None, overslaan=()):
     s = staat()
     if soort == "nieuw":
         kandidaten = []
@@ -106,7 +116,7 @@ def kies(soort, slug=None):
                 continue
             if slug:
                 return o
-            if bestaat(o["slug"]) or s.get(sleutel(o["slug"]), 0) >= 2:
+            if bestaat(o["slug"]) or s.get(sleutel(o["slug"]), 0) >= 2 or o["slug"] in overslaan:
                 continue
             kandidaten.append((seizoen(d), o))
         # Eerst wat nu in het seizoen valt, dan de rest in volgorde; buiten het seizoen wacht.
@@ -123,7 +133,7 @@ def kies(soort, slug=None):
                  "aanwijzing": d[3] if len(d) > 3 else ""}
             if slug and o["slug"] != slug:
                 continue
-            if not slug and (bestaat(o["slug"]) or s.get(sleutel(o["slug"]), 0) >= 2):
+            if not slug and (bestaat(o["slug"]) or s.get(sleutel(o["slug"]), 0) >= 2 or o["slug"] in overslaan):
                 continue
             a = oud.get(o["slug"], {})
             o["titel"] = a.get("titel", o["slug"])
@@ -185,9 +195,11 @@ def toegestaan(url):
 
 
 def leesbaar_adres(u):
-    """Pdf's en andere downloads kan de robot niet lezen; die slaan we bij het kiezen al over."""
+    """Webpagina's en (als pypdf er is) pdf's kan de robot lezen; andere downloads slaan we over."""
     pad = (requests.utils.urlparse(u).path or "").lower().rstrip("/")
-    return not pad.endswith((".pdf", "/pdf", ".odt", ".doc", ".docx", ".xls", ".xlsx", ".zip"))
+    if pypdf is None and pad.endswith((".pdf", "/pdf")):
+        return False
+    return not pad.endswith((".odt", ".doc", ".docx", ".xls", ".xlsx", ".zip"))
 
 
 def bronnen_zoeken(o, overslaan=()):
@@ -196,7 +208,8 @@ def bronnen_zoeken(o, overslaan=()):
         f"Zoekwoorden: {o['zoekwoorden']}\n{o.get('aanwijzing', '')}\n\n"
         "Zoek de beste Nederlandse pagina's die dit onderwerp feitelijk onderbouwen (regels, bedragen, "
         "adviezen, leeftijden). Kies 8 tot 10 gewone webpagina's, liefst van verschillende organisaties. "
-        "Geen pdf-bestanden of andere downloads: die kunnen we niet lezen. "
+        "Liefst gewone webpagina's; een pdf van een officiële organisatie mag ook als die het onderwerp echt dekt. "
+        "Geen Word-, Excel- of zip-bestanden. "
         "Geef daarna alleen de adressen, één per regel, zonder verdere tekst.")
     if overslaan:
         vraagtekst += ("\n\nDeze adressen zijn al geprobeerd; kies andere pagina's:\n" + "\n".join(overslaan))
@@ -235,7 +248,10 @@ def ophalen(url):
             log(f"  niet opgehaald ({h.status_code}): {url}")
             OPHAAL_FOUT[url] = f"code {h.status_code}"
             return None
-        if "html" not in h.headers.get("content-type", "html"):
+        soort = h.headers.get("content-type", "html").lower()
+        if "pdf" in soort or h.content[:5] == b"%PDF-":
+            return pdf_lezen(url, h.content)
+        if "html" not in soort:
             log(f"  geen webpagina ({h.headers.get('content-type')}): {url}")
             OPHAAL_FOUT[url] = "geen webpagina (pdf of download)"
             return None
@@ -256,6 +272,42 @@ def ophalen(url):
     except Exception as e:
         log(f"  ophalen mislukt: {url} ({e.__class__.__name__})")
         OPHAAL_FOUT[url] = e.__class__.__name__
+        return None
+
+
+def pdf_lezen(url, inhoud):
+    """Tekst uit een pdf (officiële rapporten en brochures staan vaak alleen als pdf online)."""
+    if pypdf is None:
+        OPHAAL_FOUT[url] = "pdf (pypdf niet beschikbaar)"
+        return None
+    try:
+        import io
+        lezer = pypdf.PdfReader(io.BytesIO(inhoud))
+        delen, woorden = [], 0
+        for blad in lezer.pages[:40]:
+            t = blad.extract_text() or ""
+            delen.append(t)
+            woorden += len(t.split())
+            if woorden >= CFG["woorden_per_bron"]:
+                break
+        tekst = " ".join(" ".join(delen).split())
+        if len(tekst.split()) < 80:
+            log(f"  pdf zonder leesbare tekst: {url}")
+            OPHAAL_FOUT[url] = "pdf zonder leesbare tekst"
+            return None
+        titel = ""
+        try:
+            titel = (lezer.metadata or {}).get("/Title") or ""
+        except Exception:
+            pass
+        titel = str(titel).strip()
+        if not titel or titel.lower() in ("untitled", "naamloos"):
+            titel = url.rstrip("/").rsplit("/", 1)[-1]
+        return {"url": url, "titel": (titel + " (pdf)")[:150],
+                "tekst": " ".join(tekst.split()[: CFG["woorden_per_bron"]])}
+    except Exception as e:
+        log(f"  pdf lezen mislukt: {url} ({e.__class__.__name__})")
+        OPHAAL_FOUT[url] = f"pdf onleesbaar ({e.__class__.__name__})"
         return None
 
 
@@ -623,11 +675,41 @@ def main():
     except Exception as e:
         log(f"foto aanvullen mislukt ({e.__class__.__name__}: {str(e)[:100]})")
     if a.soort == "bijwerken":
-        return bijwerken(a)
-    o = kies(a.soort, a.slug)
-    if not o:
+        try:
+            return bijwerken(a)
+        except Mislukt:
+            sys.exit(1)
+    # Mislukt een onderwerp (te weinig bronnen, keuring niet gehaald), dan probeert dezelfde run het
+    # volgende onderwerp, zodat er op een schrijfdag altijd een artikel bij komt. Hooguit 3 onderwerpen.
+    geprobeerd = []
+    for _ in range(1 if a.slug else CFG.get("onderwerpen_per_run", 3)):
+        o = kies(a.soort, a.slug, geprobeerd)
+        if not o:
+            break
+        geprobeerd.append(o["slug"])
+        OPHAAL_FOUT.clear()
+        try:
+            return een_onderwerp(o, a)
+        except Mislukt:
+            opruimen()
+            log("volgende onderwerp proberen")
+    if not geprobeerd:
         log("niets meer te doen")
         return
+    sys.exit(1)
+
+
+class Mislukt(Exception):
+    pass
+
+
+def opruimen():
+    """Haalt halve resultaten van een mislukt onderwerp weg (niet het logboek: dat is al gepusht)."""
+    git("checkout", "-q", "HEAD", "--", "artikelen", "index.json")
+    git("clean", "-fdq", "artikelen")
+
+
+def een_onderwerp(o, a):
     BEZIG["slug"] = o["slug"]
     log(f"{a.soort}: {o['slug']}")
 
@@ -829,7 +911,7 @@ def mislukt(o, a, reden):
     staat_opslaan(s)
     log(f"MISLUKT {o['slug']}: {reden} | {kosten()}")
     meld_in_logboek(o["slug"], reden, a.proef)
-    sys.exit(1)
+    raise Mislukt(reden)
 
 
 if __name__ == "__main__":
