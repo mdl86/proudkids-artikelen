@@ -106,7 +106,7 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 ## Vangnet (sinds 9 december 2026)
 
 - Afspraak met de eigenaar: elke maandag, woensdag en vrijdag een nieuw artikel op beide sites.
-- Geplande taak in Claude (cloud, computer hoeft niet aan): "Vangnet artikelen energieverstand en proudkids (ma/wo/vr)", om 15:43 Amsterdamse tijd. Kijkt of er die dag een nieuw bestand in `artikelen/` is gekomen. Zo niet, dan schrijft hij er zelf één volgens REDACTIE.md (met aparte controleur), zet "vangnet" in het logboek en een regel onder Open, en stuurt een pushmelding met de reden. Alles goed: geen melding.
+- Geplande taak in Claude (cloud, computer hoeft niet aan): "Vangnet artikelen energieverstand en proudkids (ma/wo/vr)", om 15:43 Amsterdamse tijd. Kijkt of er die dag een nieuw bestand in `artikelen/` is gekomen. Zo niet, dan schrijft hij er zelf één volgens REDACTIE.md (twee controleurs na elkaar; alleen online als alles klopt, anders concept), zet "vangnet" in het logboek en een regel onder Open, en stuurt een pushmelding met de reden. Alles goed: geen melding.
 - Geen dubbele artikelen: hij draait ruim drie uur na de robot en schrijft alleen als er die dag geen nieuw artikel is. Niet verwarren met de oude, uitgeschakelde reservetaak "Energieverstand – nieuw artikel" (die blijft uit).
 
 ## Open
