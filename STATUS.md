@@ -2,7 +2,7 @@
 
 Lees dit eerst in elk gesprek over deze site. Werk het bij aan het eind van een gesprek waarin iets is veranderd: zet de datum bovenaan, pas de regels aan die niet meer kloppen, en zet wat je niet zeker weet onder "Onbekend". Geen wachtwoorden, sleutels of persoonsgegevens in dit bestand: de map is openbaar.
 
-Laatst bijgewerkt: 9 december 2026, laat (thema 1.0.8 live: rekenhulp uitgerekende datum ook voor "hoeveel weken zwanger", artikel bijgewerkt; eerder vandaag: verlofrekenhulp live, plan voor tools bijgesteld, robot zet mislukte runs in het logboek).
+Laatst bijgewerkt: 10 december 2026 (eerste run van de aangepaste robot met de echte API goed; daarvoor 9 december laat: thema 1.0.8 live: rekenhulp uitgerekende datum ook voor "hoeveel weken zwanger", artikel bijgewerkt; eerder vandaag: verlofrekenhulp live, plan voor tools bijgesteld, robot zet mislukte runs in het logboek).
 
 ## De site
 
@@ -141,7 +141,7 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 - Installeren of de planning bijwerken: `bash <(curl -fsSL https://raw.githubusercontent.com/mdl86/proudkids-artikelen/main/tools/robot/installeer.sh)`; het script laat daarna de planning zien. Het installeert de robot voor beide sites.
 - Met de hand: `~/artikelrobot/draai.sh proudkids <nieuw|herzien|bijwerken>` (met `--proef` om niets te publiceren). Log: `~/artikelrobot/logs/proudkids.log`.
 - De code van de robot is gelijk aan die in `mdl86/energieverstand-artikelen`; wijzig hem in beide mappen.
-- Sinds 9 december 2026 zet de robot een mislukte run of onverwachte fout met de reden in `tools/robot/logboek.txt` en pusht dat (commit `Robot: mislukt (<slug>)`); het weekoverzicht neemt die regels mee. Daarvoor stond de reden alleen in het serverlog. Ook nieuw: bij het zoeken slaat hij pdf's en andere downloads over, vraagt 8 tot 10 adressen en doet zo nodig één tweede zoekronde. Aanleiding en test: zie de STATUS van energieverstand ("De robot op de server"). De eerste run met de echte API is `herzien` van donderdag 10 december.
+- Sinds 9 december 2026 zet de robot een mislukte run of onverwachte fout met de reden in `tools/robot/logboek.txt` en pusht dat (commit `Robot: mislukt (<slug>)`); het weekoverzicht neemt die regels mee. Daarvoor stond de reden alleen in het serverlog. Ook nieuw: bij het zoeken slaat hij pdf's en andere downloads over, vraagt 8 tot 10 adressen en doet zo nodig één tweede zoekronde. Aanleiding en test: zie de STATUS van energieverstand ("De robot op de server"). De eerste run met de echte API (`herzien`, donderdag 10 december 11:37 UTC) ging goed: `babyvoeding` herzien en gepubliceerd met 12 bronnen, controle GOEDGEKEURD_NA_VERBETERING.
 - Sinds 9 december 2026 (avond) leest de robot ook pdf's en probeert hij bij een mislukt onderwerp (nieuw of herzien) in dezelfde run het volgende, hooguit 3 (`onderwerpen_per_run`). Zie de STATUS van energieverstand.
 
 ## Privacy
