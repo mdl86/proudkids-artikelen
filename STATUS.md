@@ -110,6 +110,12 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 - Geen dubbele artikelen: hij draait ruim drie uur na de robot en schrijft alleen als er die dag geen nieuw artikel is. Niet verwarren met de oude, uitgeschakelde reservetaak "Energieverstand – nieuw artikel" (die blijft uit).
 - Mail aan de eigenaar (sinds 10 december 2026): geplande taak "Mail: nieuwe artikelen energieverstand en proudkids (ma/wo/vr)" om 16:37, na robot en vangnet. Alleen lezen; stuurt per site titel, adres, online of concept, robot of vangnet. Gaat naar het e-mailadres van zijn Claude-account.
 
+## Instagram (gepland voor januari 2027)
+
+- Afgesproken op 13 december 2026: in januari een Instagram-account voor proudkids, waarop bij elk nieuw artikel automatisch een carrousel (6 slides, huisstijl) wordt geplaatst. Alleen proudkids; energieverstand niet (daar zoekt men op Google, niet op Instagram).
+- Voorbeeld en tekenscript: `tools/instagram/carrousel.py` (voorbeelden zwangerschapsverlof en zindelijkheid; lettertypen in `tools/instagram/fonts/`). Tekst alleen uit het artikel zelf, met bron op de laatste slide.
+- Nog te doen in januari: de eigenaar maakt een Instagram-zakelijk account met Facebook-pagina aan en logt zelf in; daarna koppeling met de Meta-API (Instagram Graph API) en de robot laat plaatsen na een nieuw artikel. Eerst een paar weken robot en vangnet goed laten draaien.
+
 ## Open
 
 - Plan (7 december 2026, doel: binnen 6 maanden 2.000 à 5.000 bezoekers per week en de eerste inkomsten): 1) meten (Search Console in het weekoverzicht), 2) rekenhulpen bouwen (eerste: uitgerekende datum; daarna onder meer zwangerschapsweek, kinderopvangtoeslag, TOG-slaapzak, kinderfietsmaat, babynamen), 3) hoofdpagina per leeftijdsfase en automatische interne links, 4) wekelijks de artikelen op positie 8 tot 20 verbeteren, 5) betrouwbaarheid (werkwijzepagina, gestructureerde gegevens, snelheid), 6) links van andere sites, 7) nieuwsbrief en Pinterest, 8) prijstabellen en later AdSense. Risico: Google straft massaal geproduceerde AI-teksten; liever minder en beter, met tools die anderen niet hebben.
