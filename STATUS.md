@@ -2,7 +2,7 @@
 
 Lees dit eerst in elk gesprek over deze site. Werk het bij aan het eind van een gesprek waarin iets is veranderd: zet de datum bovenaan, pas de regels aan die niet meer kloppen, en zet wat je niet zeker weet onder "Onbekend". Geen wachtwoorden, sleutels of persoonsgegevens in dit bestand: de map is openbaar.
 
-Laatst bijgewerkt: 10 december 2026 (eerste run van de aangepaste robot met de echte API goed; daarvoor 9 december laat: thema 1.0.8 live: rekenhulp uitgerekende datum ook voor "hoeveel weken zwanger", artikel bijgewerkt; eerder vandaag: verlofrekenhulp live, plan voor tools bijgesteld, robot zet mislukte runs in het logboek).
+Laatst bijgewerkt: 14 december 2026 (weekmail naar eigenaar en Myrthe, Analytics in het weekoverzicht).
 
 ## De site
 
@@ -115,6 +115,14 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 - Afgesproken op 13 december 2026: in januari een Instagram-account voor proudkids, waarop bij elk nieuw artikel automatisch een carrousel (6 slides, huisstijl) wordt geplaatst. Alleen proudkids; energieverstand niet (daar zoekt men op Google, niet op Instagram).
 - Voorbeeld en tekenscript: `tools/instagram/carrousel.py` (voorbeelden zwangerschapsverlof en zindelijkheid; lettertypen in `tools/instagram/fonts/`). Tekst alleen uit het artikel zelf, met bron op de laatste slide.
 - Nog te doen in januari: de eigenaar maakt een Instagram-zakelijk account met Facebook-pagina aan en logt zelf in; daarna koppeling met de Meta-API (Instagram Graph API) en de robot laat plaatsen na een nieuw artikel. Eerst een paar weken robot en vangnet goed laten draaien.
+
+## Weekmail (sinds 14 december 2026)
+
+- Elke maandag maakt `daisycon.py rapport` (cron 6:13 UTC, op de server vanuit de proudkids-kloon) het weekoverzicht van beide sites, nu ook met bezoekers uit Google Analytics (GA4 Data API; property-id's als `ga4_property` in elk `robot.json`; telt alleen bezoekers die cookies accepteren). Om 8:00 Amsterdamse tijd biedt de server het aan bij energieverstand.nl (`POST /wp-json/energieverstand/v1/rapport`, plugin 1.6.0), die het met wp_mail verstuurt vanaf info@energieverstand.nl.
+- Ontvangers staan alleen in WordPress van energieverstand.nl (Gereedschap > Artikelen ophalen > Weekmail), niet in GitHub. Daar staat ook wanneer de laatste weekmail ging.
+- Beveiliging: de server maakt zelf een geheime sleutel (`~/artikelrobot/rapport-token`, alleen op de server); alleen de SHA-256-hash staat in `rapport-sleutel.json` in de map van energieverstand (wordt 's nachts door `daisycon.py bijwerken` gepusht). De plugin vergelijkt de hash; hooguit één mail per 5 dagen, hooguit 10 pogingen per uur.
+- Robotgebruiker `artikelrobot-rapport@…` is in Google Analytics van beide sites Kijker (14 december 2026); Google Analytics Data API staat aan in het Cloud-project "Sites rapport".
+- Eerste weekmail: maandag 21 december 2026. Nakijken: kwam hij aan, staan de bezoekers erin?
 
 ## Open
 
