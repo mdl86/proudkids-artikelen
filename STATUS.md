@@ -18,7 +18,7 @@ Laatst bijgewerkt: 14 december 2026 (weekmail, Analytics in het weekoverzicht).
 
 
 
-## Banners bij het onderwerp (sinds 14 december 2026)
+## Banners bij het onderwerp (sinds 14 december 2026, plugins live 14 december 21:35)
 
 - `daisycon.py bijwerken` vraagt per nieuwe campagne één keer aan het kleine model (Haiku, eigen API-sleutel van de site) 10 tot 25 trefwoorden en bewaart die in `tools/robot/daisycon-trefwoorden.json` (eigen woorden kunnen erbij via `daisycon_trefwoorden` in `robot.json`, op campagnenaam). Daarna telt het script per gepubliceerd artikel hoe goed elke campagne past (treffers in titel en samenvatting tellen drie keer; alleen als een trefwoord in titel/samenvatting staat of 6 keer of vaker in de tekst) en zet de scores als `artikelen` in `banners.json`.
 - De plugin (proudkids 1.5.1, energieverstand 1.6.4) toont in een artikel (onder de tekst en in de zijbalk) de campagne met de hoogste score; past er niets, dan per dag een andere.
