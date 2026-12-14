@@ -113,7 +113,7 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 
 - Afspraak met de eigenaar: elke maandag, woensdag en vrijdag een nieuw artikel op beide sites.
 - Geplande taak in Claude (cloud, computer hoeft niet aan): "Vangnet artikelen energieverstand en proudkids (ma/wo/vr)", om 15:43 Amsterdamse tijd. Kijkt of er die dag een nieuw bestand in `artikelen/` is gekomen. Zo niet, dan schrijft hij er zelf één volgens REDACTIE.md (twee controleurs na elkaar; alleen online als alles klopt, anders concept), zet "vangnet" in het logboek en een regel onder Open, en stuurt een pushmelding met de reden. Alles goed: geen melding.
-- Geen dubbele artikelen: hij draait ruim drie uur na de robot en schrijft alleen als er die dag geen nieuw artikel is. Niet verwarren met de oude, uitgeschakelde reservetaak "Energieverstand – nieuw artikel" (die blijft uit).
+- Geen dubbele artikelen: hij draait ruim drie uur na de robot en schrijft alleen als er die dag geen nieuw artikel is. De oude reservetaak "Energieverstand – nieuw artikel" is op 14 december 2026 verwijderd.
 - Mail aan de eigenaar (sinds 10 december 2026): geplande taak "Mail: nieuwe artikelen energieverstand en proudkids (ma/wo/vr)" om 16:37, na robot en vangnet. Alleen lezen; stuurt per site titel, adres, online of concept, robot of vangnet. Gaat naar het e-mailadres van zijn Claude-account.
 
 ## Instagram (gepland voor januari 2027)
@@ -173,5 +173,4 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 
 - Of er kliks of verkopen via Daisycon binnenkomen. In Daisycon onder Statistieken; kliks van de homepage hebben sub-id `homepage`, uit artikelen `artikel`.
 - Hoe de productfeeds van Daisycon er precies uitzien: `daisycon.py` leest JSON en XML en zoekt per product naar titel, link en prijs. Na de eerste goedgekeurde campagne met een feed toont `daisycon.py debug` de feeds; daarna de eerste prijstabel nakijken op de site.
-- Of mail aan mail@proudkids.nl goed aankomt bij mijn.host (info@ werkt).
 - Vanaf hier niet te zien: of de cron-regels op de server nog zo staan (`crontab -l | grep artikelrobot`) en of er al een eigen `ANTHROPIC_API_KEY_PROUDKIDS` in `.env` staat.
