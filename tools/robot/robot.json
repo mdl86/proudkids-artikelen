@@ -1,5 +1,6 @@
 {
   "site": "https://proudkids.nl",
+  "ga4_property": "486737921",
   "model_schrijven": "claude-sonnet-5-5",
   "model_controle": "claude-sonnet-5-5",
   "model_klein": "claude-haiku-5-5",

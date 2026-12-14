@@ -5,7 +5,9 @@
   daisycon.py bijwerken    elke nacht: goedgekeurde campagnes en banners ophalen voor elke site
                            in ~/artikelrobot, AFFILIATE.md en banners.json bijwerken en pushen
   daisycon.py test         laat zien wat er gevonden wordt, zonder iets te wijzigen
-  daisycon.py rapport      weekoverzicht naar de privé-map ~/artikelrobot/rapport (maandag via cron)
+  daisycon.py rapport      weekoverzicht naar de privé-map ~/artikelrobot/rapport (maandag via cron),
+                           en om 8:00 (Amsterdam) als mail via energieverstand.nl naar de ontvangers
+                           die in WordPress zijn ingesteld (Gereedschap > Artikelen ophalen)
 
 Client ID en secret staan in ~/artikelrobot/.env (DAISYCON_CLIENT_ID, DAISYCON_CLIENT_SECRET),
 de tokens in ~/artikelrobot/daisycon-tokens.json. Niets daarvan komt in GitHub.
@@ -656,6 +658,11 @@ def git(map_, *args):
 
 
 def bijwerken(alleen_kijken=False):
+    if not alleen_kijken:
+        try:
+            rapport_sleutel()
+        except Exception as fout:
+            log(f"rapport-sleutel: fout {fout.__class__.__name__}")
     api = Api()
     pid = api.get("/publishers")[0]["id"]
     for naam in SITES:
@@ -789,6 +796,150 @@ def google_cijfers(site_url, start, eind):
     return regels
 
 
+def analytics_cijfers(property_id, start, eind):
+    """Google Analytics 4: bezoekers, sessies en weergaven deze week en de week ervoor, plus de drukste pagina's.
+    Telt alleen bezoekers die in de cookiemelding akkoord gaven."""
+    import datetime
+    if not property_id:
+        return ["- Bezoekers: nog geen Google Analytics-property ingesteld (robot.json: ga4_property)"]
+    if not GSC_SLEUTEL.exists():
+        return ["- Bezoekers: sleutel voor Google ontbreekt op de server"]
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import AuthorizedSession
+    cred = service_account.Credentials.from_service_account_file(
+        str(GSC_SLEUTEL), scopes=["https://www.googleapis.com/auth/analytics.readonly"])
+    sessie = AuthorizedSession(cred)
+    adres = f"https://analyticsdata.googleapis.com/v1beta/properties/{property_id}:runReport"
+    vorige = (start - datetime.timedelta(days=7), start - datetime.timedelta(days=1))
+
+    def vraag(lichaam):
+        r = sessie.post(adres, json=lichaam, timeout=60)
+        if r.status_code != 200:
+            raise RuntimeError(f"{r.status_code} {r.text[:150]}")
+        return r.json().get("rows", [])
+
+    maten = [{"name": "activeUsers"}, {"name": "sessions"}, {"name": "screenPageViews"}]
+    try:
+        rijen = vraag({"dateRanges": [{"startDate": str(start), "endDate": str(eind), "name": "nu"},
+                                      {"startDate": str(vorige[0]), "endDate": str(vorige[1]), "name": "toen"}],
+                       "metrics": maten})
+        paginas = vraag({"dateRanges": [{"startDate": str(start), "endDate": str(eind)}],
+                         "dimensions": [{"name": "pagePath"}], "metrics": [{"name": "screenPageViews"}],
+                         "orderBys": [{"metric": {"metricName": "screenPageViews"}, "desc": True}], "limit": 6})
+        kanalen = vraag({"dateRanges": [{"startDate": str(start), "endDate": str(eind)}],
+                         "dimensions": [{"name": "sessionDefaultChannelGroup"}], "metrics": [{"name": "sessions"}],
+                         "orderBys": [{"metric": {"metricName": "sessions"}, "desc": True}], "limit": 6})
+    except RuntimeError as fout:
+        return [f"- Bezoekers: niet op te halen uit Google Analytics ({str(fout)[:120]})"]
+    per = {}
+    for r in rijen:
+        naam = (r.get("dimensionValues") or [{}])[0].get("value", "nu")
+        per[naam] = [float(m.get("value") or 0) for m in r.get("metricValues", [])]
+    nu, toen = per.get("nu", [0, 0, 0]), per.get("toen", [0, 0, 0])
+
+    def pijl(a, b):
+        if not b:
+            return ""
+        v = (a - b) / b * 100
+        return f" ({'+' if v >= 0 else ''}{v:.0f}%)"
+    regels = [f"- Bezoekers ({start:%-d-%-m} t/m {eind:%-d-%-m}): {int(nu[0])} bezoekers{pijl(nu[0], toen[0])}, "
+              f"{int(nu[1])} bezoeken{pijl(nu[1], toen[1])}, {int(nu[2])} paginaweergaven{pijl(nu[2], toen[2])} "
+              "(t.o.v. de week ervoor; alleen wie de cookies accepteerde)"]
+    if paginas:
+        regels.append("  - Meest bekeken: " + "; ".join(
+            f"{(r['dimensionValues'][0]['value'].strip('/') or 'homepage')} ({int(float(r['metricValues'][0]['value']))}x)"
+            for r in paginas))
+    if kanalen:
+        nl = {"Organic Search": "Google e.d.", "Direct": "direct", "Referral": "via andere sites",
+              "Organic Social": "social media", "Unassigned": "onbekend"}
+        regels.append("  - Waar ze vandaan komen: " + ", ".join(
+            f"{nl.get(r['dimensionValues'][0]['value'], r['dimensionValues'][0]['value'])} {int(float(r['metricValues'][0]['value']))}"
+            for r in kanalen))
+    return regels
+
+
+RAPPORT_TOKEN = MAP / "rapport-token"
+MAIL_SITE = "energieverstand"  # deze site verstuurt de weekmail
+
+
+def rapport_sleutel():
+    """Zorgt voor een geheime sleutel op de server en zet alleen de hash ervan in de openbare map van de mailsite.
+    De WordPress-plugin vergelijkt de hash; zo hoeft niemand een wachtwoord over te typen."""
+    if not RAPPORT_TOKEN.exists():
+        RAPPORT_TOKEN.write_text(secrets.token_urlsafe(32), encoding="utf-8")
+    os.chmod(RAPPORT_TOKEN, 0o600)
+    token = RAPPORT_TOKEN.read_text(encoding="utf-8").strip()
+    hash_ = hashlib.sha256(token.encode()).hexdigest()
+    map_ = MAP / MAIL_SITE
+    if not (map_ / ".git").exists():
+        return token
+    git(map_, "pull", "-q", "--rebase", "origin", "main")
+    bestand = map_ / "rapport-sleutel.json"
+    inhoud = json.dumps({"sha256": hash_, "uitleg": "Hash van de sleutel waarmee de server de weekmail aanbiedt. "
+                         "De sleutel zelf staat alleen op de server."}, indent=2) + "\n"
+    if not bestand.exists() or bestand.read_text(encoding="utf-8") != inhoud:
+        bestand.write_text(inhoud, encoding="utf-8")
+        git(map_, "add", "rapport-sleutel.json")
+        git(map_, "commit", "-q", "-m", "Rapport: hash van de mailsleutel")
+        r = git(map_, "push", "-q", "origin", "HEAD:main")
+        log("rapport-sleutel: " + ("hash gepusht" if r.returncode == 0 else f"FOUT bij pushen: {r.stderr[:150]}"))
+    return token
+
+
+def md_naar_html(tekst):
+    import html as h
+    uit, open_ = [], 0
+
+    def sluit(tot):
+        nonlocal open_
+        while open_ > tot:
+            uit.append("</ul>")
+            open_ -= 1
+    for r in tekst.splitlines():
+        diep = 2 if r.startswith("  - ") else 1 if r.startswith("- ") else 0
+        if diep:
+            while open_ < diep:
+                uit.append("<ul>")
+                open_ += 1
+            sluit(diep)
+            uit.append(f"<li>{h.escape(r.lstrip()[2:])}</li>")
+            continue
+        sluit(0)
+        if r.startswith("## "):
+            uit.append(f"<h2 style='margin:24px 0 6px;font-size:18px'>{h.escape(r[3:])}</h2>")
+        elif r.startswith("# "):
+            uit.append(f"<h1 style='font-size:21px'>{h.escape(r[2:])}</h1>")
+        elif r.strip():
+            uit.append(f"<p>{h.escape(r)}</p>")
+    sluit(0)
+    return ("<div style='font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#222;max-width:720px'>"
+            + "\n".join(uit) + "</div>")
+
+
+def rapport_mailen(tekst, titel):
+    """Biedt het overzicht om 8:00 Amsterdamse tijd aan bij energieverstand.nl, dat het mailt."""
+    import datetime
+    from zoneinfo import ZoneInfo
+    token = rapport_sleutel()
+    tz = ZoneInfo("Europe/Amsterdam")
+    nu = datetime.datetime.now(tz)
+    acht = nu.replace(hour=8, minute=0, second=0, microsecond=0)
+    if os.environ.get("RAPPORT_NU") != "1" and nu < acht:
+        time.sleep((acht - nu).total_seconds())
+    site = json.loads((MAP / MAIL_SITE / "tools/robot/robot.json").read_text(encoding="utf-8"))["site"].rstrip("/")
+    for poging in range(3):
+        try:
+            r = requests.post(site + "/wp-json/energieverstand/v1/rapport", timeout=60,
+                              json={"token": token, "onderwerp": titel, "html": md_naar_html(tekst), "tekst": tekst})
+            log(f"rapport-mail: {r.status_code} {r.text[:150]}")
+            if r.status_code == 200:
+                return True
+        except requests.RequestException as fout:
+            log(f"rapport-mail: fout {fout.__class__.__name__}")
+        time.sleep(120)
+    return False
+
+
 def rapport():
     """Weekoverzicht naar de privé-map ~/artikelrobot/rapport (mdl86/sites-rapport); verdiensten niet in de openbare mappen."""
     import datetime
@@ -821,6 +972,11 @@ def rapport():
             continue
         site = json.loads((map_ / "tools/robot/robot.json").read_text(encoding="utf-8"))["site"]
         regels += [f"## {domein(site)}", ""]
+        cfg_site = json.loads((map_ / "tools/robot/robot.json").read_text(encoding="utf-8"))
+        try:
+            regels += analytics_cijfers(cfg_site.get("ga4_property"), start, eind)
+        except Exception as fout:  # Google mag het overzicht nooit tegenhouden
+            regels.append(f"- Bezoekers: fout ({fout.__class__.__name__}: {str(fout)[:100]})")
         try:
             regels += google_cijfers(site, start, eind)
         except Exception as fout:  # Google mag het overzicht nooit tegenhouden
@@ -895,6 +1051,8 @@ def rapport():
         pad.write_text(tekst, encoding="utf-8")
         log(f"rapport: geen privé-map, bewaard in {pad}")
     print(tekst)
+    if not rapport_mailen(tekst, f"Weekoverzicht energieverstand en proudkids, week {week}"):
+        log("rapport-mail: niet verstuurd")
 
 
 def debug():
