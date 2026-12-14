@@ -734,7 +734,7 @@ def euro(x):
 GSC_SLEUTEL = MAP / "gsc-sleutel.json"
 
 
-def google_cijfers(site_url, start, eind):
+def google_cijfers(site_url, start, eind, info=None):
     """Search Console: kliks, vertoningen en positie voor deze week en de week ervoor, plus kansen."""
     import datetime
     if not GSC_SLEUTEL.exists():
@@ -778,6 +778,10 @@ def google_cijfers(site_url, start, eind):
             return ""
         v = (a - b) / b * 100
         return f" ({'+' if v >= 0 else ''}{v:.0f}% t.o.v. de week ervoor)"
+    if info is not None:
+        info["google_vertoningen"] = (int(nu.get("impressions", 0)), int(toen.get("impressions", 0)) if toen else None)
+        info["google_kliks"] = (int(nu.get("clicks", 0)), int(toen.get("clicks", 0)) if toen else None)
+        info["zoekwoorden"] = [(r["keys"][0], int(r["impressions"])) for r in sorted(woorden, key=lambda r: -r["impressions"])[:3]]
     regels = [f"- Google ({start:%-d-%-m} t/m {eind:%-d-%-m}): {int(nu.get('clicks', 0))} kliks{pijl(nu.get('clicks', 0), toen.get('clicks', 0))}, "
               f"{int(nu.get('impressions', 0))} vertoningen{pijl(nu.get('impressions', 0), toen.get('impressions', 0))}, "
               f"gemiddelde positie {nu.get('position', 0):.1f}"]
@@ -796,7 +800,7 @@ def google_cijfers(site_url, start, eind):
     return regels
 
 
-def analytics_cijfers(property_id, start, eind):
+def analytics_cijfers(property_id, start, eind, info=None, titels=None):
     """Google Analytics 4: bezoekers, sessies en weergaven deze week en de week ervoor, plus de drukste pagina's.
     Telt alleen bezoekers die in de cookiemelding akkoord gaven."""
     import datetime
@@ -836,6 +840,12 @@ def analytics_cijfers(property_id, start, eind):
         naam = (r.get("dimensionValues") or [{}])[0].get("value", "nu")
         per[naam] = [float(m.get("value") or 0) for m in r.get("metricValues", [])]
     nu, toen = per.get("nu", [0, 0, 0]), per.get("toen", [0, 0, 0])
+    if info is not None:
+        info["bezoekers"] = (int(nu[0]), int(toen[0]) if "toen" in per else None)
+        def titel(pad):
+            slug = pad.strip("/").split("/")[-1]
+            return "Homepage" if not slug else (titels or {}).get(slug, slug.replace("-", " ").capitalize())
+        info["gelezen"] = [(titel(r["dimensionValues"][0]["value"]), int(float(r["metricValues"][0]["value"]))) for r in paginas[:3]]
 
     def pijl(a, b):
         if not b:
@@ -916,7 +926,7 @@ def md_naar_html(tekst):
             + "\n".join(uit) + "</div>")
 
 
-def rapport_mailen(tekst, titel):
+def rapport_mailen(tekst, titel, html=None):
     """Biedt het overzicht om 8:00 Amsterdamse tijd aan bij energieverstand.nl, dat het mailt."""
     import datetime
     from zoneinfo import ZoneInfo
@@ -930,7 +940,7 @@ def rapport_mailen(tekst, titel):
     for poging in range(3):
         try:
             r = requests.post(site + "/wp-json/energieverstand/v1/rapport", timeout=60,
-                              json={"token": token, "onderwerp": titel, "html": md_naar_html(tekst), "tekst": tekst})
+                              json={"token": token, "onderwerp": titel, "html": html or md_naar_html(tekst), "tekst": tekst})
             log(f"rapport-mail: {r.status_code} {r.text[:150]}")
             if r.status_code == 200:
                 return True
@@ -966,19 +976,33 @@ def rapport():
         if deze_week:
             regels += ["## Automatisch aangemeld bij Daisycon", ""] + \
                       [f"- {g['site']}: {g['naam']} ({g['uitslag']}, {g['datum']})" for g in deze_week] + [""]
+    mail_sites = []
     for naam in SITES:
         map_ = MAP / naam
         if not (map_ / ".git").exists():
             continue
         site = json.loads((map_ / "tools/robot/robot.json").read_text(encoding="utf-8"))["site"]
         regels += [f"## {domein(site)}", ""]
+        info = {"sleutel": naam, "domein": domein(site), "extra": []}
+        mail_sites.append(info)
+        titels = {}
+        for f in (map_ / "artikelen").glob("*.json"):
+            try:
+                a = json.loads(f.read_text(encoding="utf-8"))
+                titels[a["slug"]] = a.get("titel", a["slug"]).split(":")[0]
+            except (ValueError, KeyError):
+                pass
+        nieuw = git(map_, "log", f"--since={start} 00:00", f"--until={eind} 23:59", "--diff-filter=A",
+                    "--name-only", "--format=", "--", "artikelen/").stdout.split()
+        info["nieuw"] = [(json.loads((map_ / n).read_text(encoding="utf-8")).get("titel", n), site.rstrip("/") + "/" + Path(n).stem + "/")
+                         for n in dict.fromkeys(nieuw) if (map_ / n).exists()][:6]
         cfg_site = json.loads((map_ / "tools/robot/robot.json").read_text(encoding="utf-8"))
         try:
-            regels += analytics_cijfers(cfg_site.get("ga4_property"), start, eind)
+            regels += analytics_cijfers(cfg_site.get("ga4_property"), start, eind, info, titels)
         except Exception as fout:  # Google mag het overzicht nooit tegenhouden
             regels.append(f"- Bezoekers: fout ({fout.__class__.__name__}: {str(fout)[:100]})")
         try:
-            regels += google_cijfers(site, start, eind)
+            regels += google_cijfers(site, start, eind, info)
         except Exception as fout:  # Google mag het overzicht nooit tegenhouden
             regels.append(f"- Google: fout ({fout.__class__.__name__}: {str(fout)[:100]})")
         kand = zoek_media(api, pid, site)
@@ -989,6 +1013,22 @@ def rapport():
                 stats = api.alles(f"/publishers/{pid}/statistics/program", start=str(start), end=str(eind),
                                   currency_code="EUR", media_id=mid)
                 som = lambda k: sum(float(s.get(k) or 0) for s in stats)
+                try:
+                    vorig = api.alles(f"/publishers/{pid}/statistics/program", start=str(start - datetime.timedelta(days=7)),
+                                      end=str(start - datetime.timedelta(days=1)), currency_code="EUR", media_id=mid)
+                    vorig_kliks = sum(float(s.get("click_raw") or 0) for s in vorig)
+                    vorig_euro = sum(float(s.get(k) or 0) for s in vorig for k in ("transaction_open_amount", "transaction_approved_amount"))
+                except RuntimeError:
+                    vorig_kliks = vorig_euro = None
+                info["adv_kliks"] = (int(som("click_raw")), int(vorig_kliks) if vorig_kliks is not None else None)
+                info["verdiend"] = som("transaction_open_amount") + som("transaction_approved_amount")
+                info["verdiend_toen"] = vorig_euro
+                info["verdiend_uitleg"] = (f"{int(som('transaction_unique'))} verkopen of aanmeldingen; wordt definitief als de winkel ze goedkeurt."
+                                           if som("transaction_unique") else "Nog geen verkopen of aanmeldingen deze week.")
+                top = [s for s in sorted(stats, key=lambda s: -float(s.get("click_raw") or 0)) if float(s.get("click_raw") or 0)][:3]
+                if top:
+                    info["extra"].append("Meeste klikken naar " + ", ".join(
+                        f"{s.get('program_name')} ({int(float(s.get('click_raw') or 0))})" for s in top) + ".")
                 regels.append(f"- Daisycon: {int(som('click_raw'))} kliks, {int(som('transaction_unique'))} transacties, "
                               f"vergoeding open {euro(som('transaction_open_amount'))}, goedgekeurd {euro(som('transaction_approved_amount'))}, "
                               f"afgekeurd {euro(som('transaction_disapproved_amount'))}")
@@ -1012,10 +1052,12 @@ def rapport():
                     tel[str(a.get("status"))] = tel.get(str(a.get("status")), 0) + n
                 nl = {"approved": "goedgekeurd", "open": "aangevraagd", "disapproved": "afgewezen"}
                 regels.append("- Campagnes (alle landen): " + ", ".join(f"{v} {nl.get(k, k)}" for k, v in sorted(tel.items())))
+                info["extra"].append(f"Advertenties: {tel.get('approved', 0)} winkels goedgekeurd, {tel.get('open', 0)} wachten nog op antwoord.")
             except RuntimeError:
                 pass
         else:
             regels.append(f"- Daisycon: media nog niet goedgekeurd ({m.get('approval_status') if m else 'niet gevonden'})")
+            info["extra"].append("Daisycon heeft de site nog niet goedgekeurd; daarom nog geen advertenties.")
         log_ = git(map_, "log", f"--since={start} 00:00", f"--until={eind} 23:59", "--author=Redactie",
                    "--format=%s").stdout.splitlines()
         stukken = [r for r in log_ if not r.startswith("Daisycon:")]
@@ -1051,7 +1093,15 @@ def rapport():
         pad.write_text(tekst, encoding="utf-8")
         log(f"rapport: geen privé-map, bewaard in {pad}")
     print(tekst)
-    if not rapport_mailen(tekst, f"Weekoverzicht energieverstand en proudkids, week {week}"):
+    html = None
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import weekmail
+        html = weekmail.maak_html({"week": week, "periode": f"{start:%-d} t/m {eind:%-d} " + MAANDEN[eind.month - 1] + f" {eind.year}",
+                                   "let_op": let_op, "sites": mail_sites})
+    except Exception as fout:  # valt terug op de eenvoudige opmaak
+        log(f"rapport-mail: opmaak mislukt ({fout.__class__.__name__}: {str(fout)[:100]})")
+    if not rapport_mailen(tekst, f"Weekoverzicht week {week}: proudkids en energieverstand", html):
         log("rapport-mail: niet verstuurd")
 
 
