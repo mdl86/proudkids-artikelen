@@ -147,7 +147,7 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 - Over een paar dagen kijken welke aangevraagde Daisycon-campagnes zijn goedgekeurd (gebeurt vanzelf in de nachtelijke run; staat ook in het weekoverzicht).
 - De kerstbanner (advertentie 1810680) staat als voorkeur met einddatum 31 december 2026 in `robot.json`; daarna kiest het script vanzelf de nieuwste brede banner. Niets meer aan doen.
 - Weekoverzicht waarschuwt nu onder "Let op" als de robot 3 dagen niets plaatste (tegoed op console.anthropic.com?) of als de Daisycon-koppeling 2 dagen niet is vernieuwd. Automatisch bijladen van tegoed kan de eigenaar zelf aanzetten in de Anthropic-console (betaalinstelling).
-- Oude TXT-record `google-site-verification=WxUCeujLx…` in de DNS mag weg (hoorde bij een ander Google-account).
+- Oude TXT-record `google-site-verification=WxUCeujLx…` op 14 december 2026 door de eigenaar verwijderd; SPF en de CNAME `bp4eomhqqkch` staan nog (nagekeken).
 - Bing Webmaster Tools: klaar (14 december 2026). Beide sites geïmporteerd uit Search Console (alleen leesrecht), sitemap `wp-sitemap.xml` ingediend; Bing heeft tot 48 uur nodig voor de eerste cijfers.
 - Testen of mail aan mail@proudkids.nl aankomt (info@ werkt, getest 7 december 2026).
 - Op 7 en 8 december komen twee artikelen over zindelijkheid kort na elkaar (`s-nachts-zindelijk-worden` en `tijd-voor-zindelijkheid`). Nakijken of ze elkaar niet herhalen en naar elkaar verwijzen.
