@@ -13,6 +13,8 @@ Client ID en secret staan in ~/artikelrobot/.env (DAISYCON_CLIENT_ID, DAISYCON_C
 de tokens in ~/artikelrobot/daisycon-tokens.json. Niets daarvan komt in GitHub.
 """
 import base64
+import datetime
+import re
 import getpass
 import hashlib
 import json
@@ -308,7 +310,9 @@ def ophalen(api, pid, site_url, landen=("NL", "BE"), voorkeur=()):
         if not voor_land(naam, p.get("display_url") or "", landen):
             log(f"  overgeslagen (ander land): {naam}")
             continue
-        programmas.append({"id": si, "naam": naam, "winkel": p.get("display_url") or "", "link": klik})
+        omschrijving = " ".join(str(p.get(k) or "") for k in ("description", "short_description", "category_name"))
+        programmas.append({"id": si, "naam": naam, "winkel": p.get("display_url") or "", "link": klik,
+                           "omschrijving": " ".join(re.sub(r"<[^>]+>", " ", omschrijving).split())[:700]})
     namen = {p["id"]: p["naam"] for p in programmas}
     banners = [dict(b, programma=namen[b["programma_id"]]) for b in banners if b["programma_id"] in namen]
     # Per campagne en per vorm één banner: een voorkeursbanner, anders de nieuwste, dan de maat die het best past
@@ -653,6 +657,131 @@ def aanmelden(api, pid, mid, cfg, naam):
     AANGEMELD.write_text(json.dumps(geschiedenis, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+# ---------- banner bij het onderwerp, en vaker tonen wat verdient ----------
+
+TREFWOORDEN = "tools/robot/daisycon-trefwoorden.json"
+
+
+def anthropic_sleutel(naam):
+    env = {**env_lezen(), **os.environ}
+    return env.get(f"ANTHROPIC_API_KEY_{naam.upper()}") or env.get("ANTHROPIC_API_KEY") or ""
+
+
+def woorden_vragen(programma, cfg, naam):
+    """Vraagt het kleine model één keer per campagne welke woorden in een artikel erop wijzen dat de lezer
+    interesse heeft in wat deze winkel verkoopt. Lukt dat niet, dan alleen de winkelnaam."""
+    reserve = [w.lower() for w in winkelnamen(programma, cfg)]
+    sleutel = anthropic_sleutel(naam)
+    if not sleutel:
+        return reserve, "naam"
+    vraag = (f"Website: {cfg.get('site')} (Nederlandstalige informatiesite).\n"
+             f"Adverteerder: {programma['naam']} ({programma.get('winkel') or ''}).\n"
+             f"Omschrijving: {programma.get('omschrijving') or '-'}\n\n"
+             "Geef 10 tot 25 Nederlandse woorden of korte woordgroepen (kleine letters) die in een artikel op deze site "
+             "staan als de lezer waarschijnlijk interesse heeft in wat deze adverteerder verkoopt. Specifiek, geen "
+             "algemene woorden als 'kopen', 'prijs', 'kind', 'energie' of 'huis'. Alleen een JSON-lijst, niets anders.")
+    try:
+        r = requests.post("https://api.anthropic.com/v1/messages", timeout=60, headers={
+            "x-api-key": sleutel, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+            json={"model": cfg.get("model_klein", "claude-haiku-5-5"), "max_tokens": 400,
+                  "messages": [{"role": "user", "content": vraag}]})
+        r.raise_for_status()
+        tekst = "".join(b.get("text", "") for b in r.json().get("content", []))
+        lijst = json.loads(tekst[tekst.index("["):tekst.rindex("]") + 1])
+        woorden = [str(w).strip().lower() for w in lijst if 3 <= len(str(w).strip()) <= 40][:25]
+        return list(dict.fromkeys(reserve + woorden)), "model"
+    except Exception as fout:
+        log(f"{naam}: trefwoorden voor {programma['naam']} niet opgehaald ({fout.__class__.__name__}); alleen de naam")
+        return reserve, "naam"
+
+
+def trefwoorden(map_, programmas, cfg, naam):
+    """Trefwoorden per campagne, bewaard in de map (openbaar, alleen woorden). Eigen woorden uit robot.json
+    (`daisycon_trefwoorden`, op campagnenaam) gaan altijd mee. Een campagne met alleen de naam wordt na 7 dagen
+    opnieuw geprobeerd."""
+    pad = map_ / TREFWOORDEN
+    bewaard = json.loads(pad.read_text(encoding="utf-8")) if pad.exists() else {}
+    vandaag = time.strftime("%Y-%m-%d")
+    week_terug = (datetime.date.today() - datetime.timedelta(days=7)).isoformat()
+    for p in programmas:
+        k = str(p["id"])
+        oud = bewaard.get(k)
+        if not oud or (oud.get("bron") == "naam" and oud.get("datum", "") <= week_terug):
+            woorden, bron = woorden_vragen(p, cfg, naam)
+            bewaard[k] = {"naam": p["naam"], "woorden": woorden, "bron": bron, "datum": vandaag}
+            log(f"{naam}: trefwoorden voor {p['naam']}: {', '.join(woorden[:8])}{' ...' if len(woorden) > 8 else ''}")
+    pad.write_text(json.dumps(bewaard, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    eigen = cfg.get("daisycon_trefwoorden", {})
+    return {int(k): list(dict.fromkeys(v["woorden"] + [w.lower() for w in eigen.get(v["naam"], [])]))
+            for k, v in bewaard.items()}
+
+
+def onderwerp_scores(map_, programmas, woorden_per_programma):
+    """Per gepubliceerd artikel: hoe goed past elke campagne? Telt hoe vaak de trefwoorden voorkomen;
+    in titel en samenvatting telt een treffer drie keer.
+    Een campagne telt alleen mee als een trefwoord in titel of samenvatting staat, of 6 keer of vaker in de tekst. Geeft {programma_id: {slug: score}}."""
+    uit = {p["id"]: {} for p in programmas}
+    for pad in sorted((map_ / "artikelen").glob("*.json")):
+        art = json.loads(pad.read_text(encoding="utf-8"))
+        if art.get("status") != "publish":
+            continue
+        kop = f" {art.get('titel', '')} {art.get('samenvatting', '')} ".lower()
+        romp = " " + " ".join(re.sub(r"<[^>]+>", " ", art.get("inhoud", "")).split()).lower() + " "
+        for p in programmas:
+            in_kop = in_romp = 0
+            for w in woorden_per_programma.get(p["id"], []):
+                patroon = r"(?<![a-zà-ÿ0-9])" + re.escape(w) + r"(?![a-zà-ÿ0-9])"
+                in_kop += 3 * len(re.findall(patroon, kop))
+                in_romp += min(len(re.findall(patroon, romp)), 5)
+            # Past alleen als het onderwerp in titel of samenvatting staat, of vaak genoeg in de tekst.
+            if in_kop or in_romp >= 6:
+                uit[p["id"]][art["slug"]] = min(in_kop + in_romp, 99)
+    return uit
+
+
+def gewichten(api, pid, mid, cfg, naam):
+    """Vanaf `daisycon_gewicht_vanaf` (robot.json, standaard 2027-02-01) en met genoeg kliks: campagnes die per klik
+    meer opleveren vaker tonen (gewicht 1 tot 5). Te weinig kliks: gewicht 2, zodat nieuwe campagnes een kans houden.
+    Daarvoor: iedereen gewicht 1 (gelijk verdeeld)."""
+    vanaf = str(cfg.get("daisycon_gewicht_vanaf", "2027-02-01"))
+    if time.strftime("%Y-%m-%d") < vanaf:
+        return {}
+    eind = datetime.date.today()
+    stats = api.alles(f"/publishers/{pid}/statistics/program", start=str(eind - datetime.timedelta(days=90)),
+                      end=str(eind), currency_code="EUR", media_id=mid)
+    kliks = {int(s.get("program_id") or 0): float(s.get("click_raw") or 0) for s in stats}
+    euro = {int(s.get("program_id") or 0): float(s.get("transaction_open_amount") or 0)
+            + float(s.get("transaction_approved_amount") or 0) for s in stats}
+    if sum(kliks.values()) < int(cfg.get("daisycon_gewicht_min_kliks", 100)):
+        log(f"{naam}: nog te weinig kliks voor gewichten ({int(sum(kliks.values()))})")
+        return {}
+    epc = {k: euro[k] / kliks[k] for k in kliks if kliks[k] >= 20}
+    hoogste = max(epc.values(), default=0)
+    uit = {k: (1 + round(4 * v / hoogste) if hoogste > 0 else 1) for k, v in epc.items()}
+    log(f"{naam}: gewichten " + ", ".join(f"{k}={v}" for k, v in sorted(uit.items())))
+    return uit
+
+
+def banners_verrijken(map_, api, pid, mid, programmas, banners, cfg, naam):
+    try:
+        woorden = trefwoorden(map_, programmas, cfg, naam)
+        scores = onderwerp_scores(map_, programmas, woorden)
+    except Exception as fout:
+        log(f"{naam}: onderwerpkoppeling mislukt: {fout.__class__.__name__}: {str(fout)[:150]}")
+        scores = {}
+    try:
+        gewicht = gewichten(api, pid, mid, cfg, naam)
+    except Exception as fout:
+        log(f"{naam}: gewichten mislukt: {fout.__class__.__name__}: {str(fout)[:150]}")
+        gewicht = {}
+    for b in banners:
+        b["artikelen"] = scores.get(b["programma_id"], {})
+        b["gewicht"] = gewicht.get(b["programma_id"], 2 if gewicht else 1)
+    gekoppeld = sum(1 for p in programmas if scores.get(p["id"]))
+    log(f"{naam}: {gekoppeld} van {len(programmas)} campagnes passen bij minstens één artikel")
+    return banners
+
+
 def git(map_, *args):
     return subprocess.run(["git", "-C", str(map_), *args], capture_output=True, text=True)
 
@@ -699,6 +828,7 @@ def bijwerken(alleen_kijken=False):
 
         aff = map_ / "AFFILIATE.md"
         aff.write_text(affiliate_tekst(aff.read_text(encoding="utf-8"), programmas), encoding="utf-8")
+        banners = banners_verrijken(map_, api, pid, m["id"], programmas, banners, cfg, naam)
         (map_ / "banners.json").write_text(json.dumps(banners, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         try:
             prijzen_bijwerken(map_, m.get("_feeds") or [], naam)
@@ -712,7 +842,7 @@ def bijwerken(alleen_kijken=False):
             aanmelden(api, pid, m["id"], cfg, naam)
         except Exception as fout:
             log(f"{naam}: aanmelden mislukt: {fout.__class__.__name__}: {str(fout)[:150]}")
-        git(map_, "add", "AFFILIATE.md", "banners.json", "artikelen", "index.json")
+        git(map_, "add", "AFFILIATE.md", "banners.json", "artikelen", "index.json", TREFWOORDEN)
         if git(map_, "diff", "--cached", "--quiet").returncode == 0:
             log(f"{naam}: niets veranderd")
             continue

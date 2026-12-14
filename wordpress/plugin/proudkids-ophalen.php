@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Proudkids – artikelen ophalen
  * Description: Houdt de beheerder buiten beeld (geen auteurspagina, geen gebruikerslijst) en haalt nieuwe artikelen op uit de GitHub-map mdl86/proudkids-artikelen en plaatst ze. Leest alleen uit die ene map en laat alleen artikeltekst door.
- * Version: 1.5.0
+ * Version: 1.5.1
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -182,6 +182,15 @@ function ev_ophalen_banners() {
 		if ( '' === $vorm ) {
 			continue;
 		}
+		$artikelen = array();
+		if ( isset( $b['artikelen'] ) && is_array( $b['artikelen'] ) ) {
+			foreach ( array_slice( $b['artikelen'], 0, 400, true ) as $slug => $score ) {
+				$slug = sanitize_title( (string) $slug );
+				if ( '' !== $slug ) {
+					$artikelen[ $slug ] = max( 0, min( 99, (int) $score ) );
+				}
+			}
+		}
 		$goed[] = array(
 			'vorm'      => $vorm,
 			'link'      => $link,
@@ -189,6 +198,8 @@ function ev_ophalen_banners() {
 			'breedte'   => $br,
 			'hoogte'    => $ho,
 			'programma' => sanitize_text_field( isset( $b['programma'] ) ? $b['programma'] : '' ),
+			'gewicht'   => isset( $b['gewicht'] ) ? max( 1, min( 5, (int) $b['gewicht'] ) ) : 1,
+			'artikelen' => $artikelen,
 		);
 		if ( count( $goed ) >= 40 ) {
 			break;
@@ -216,17 +227,57 @@ function ev_daisycon_banner( $vorm = 'breed', $plek = 'homepage' ) {
 		return '';
 	}
 	$plek = preg_replace( '/[^a-z0-9-]/', '', strtolower( (string) $plek ) );
-	$b    = $passend[ ( (int) wp_date( 'z' ) + ( crc32( $plek ) % 97 ) ) % count( $passend ) ];
+	$b    = ev_banner_kiezen( $passend, $plek );
 	$link = preg_match( '/[?&]ws=/', $b['link'] ) ? preg_replace( '/([?&]ws=)[^&]*/', '${1}' . $plek, $b['link'] ) : $b['link'] . '&ws=' . $plek;
 	$img  = '<a href="' . esc_url( $link ) . '" rel="sponsored nofollow noopener" target="_blank">'
 		. '<img src="' . esc_url( $b['beeld'] ) . '" width="' . (int) $b['breedte'] . '" height="' . (int) $b['hoogte'] . '" alt="' . esc_attr( $b['programma'] ? 'Advertentie: ' . $b['programma'] : 'Advertentie' ) . '" loading="lazy" style="max-width:100%;height:auto;border:0;display:inline-block">'
 		. '</a>';
 	$label = '<span class="ev-klein" style="display:block;margin-bottom:6px">Advertentie</span>';
 	if ( 'homepage' === $plek ) {
-		return '<section class="ev-wrap ev-advertentie" style="padding-top:8px;padding-bottom:40px;text-align:center">' . $label . $img . '</section>';
+		return '<section class="ev-wrap ev-advertentie ev-advertentie--home" style="text-align:center">' . $label . $img . '</section>';
 	}
 	return '<div class="ev-advertentie ev-advertentie-' . esc_attr( $vorm ) . '" style="text-align:center;margin:32px 0">' . $label . $img . '</div>';
 }
+
+// Kiest een banner. In een artikel: de campagne die het best bij het onderwerp past (score uit banners.json; bij gelijke
+// score per dag een andere). Anders, of als niets past: per dag een andere, waarbij campagnes met een hoger gewicht
+// (meer opbrengst per klik, vanaf februari 2027) vaker aan de beurt komen.
+function ev_banner_kiezen( $passend, $plek ) {
+	$dag = (int) wp_date( 'z' ) + ( crc32( $plek ) % 97 );
+	if ( is_singular( 'post' ) ) {
+		$slug  = get_post_field( 'post_name', get_queried_object_id() );
+		$beste = 0;
+		$top   = array();
+		foreach ( $passend as $b ) {
+			$score = isset( $b['artikelen'][ $slug ] ) ? (int) $b['artikelen'][ $slug ] : 0;
+			if ( $score > $beste ) {
+				$beste = $score;
+				$top   = array( $b );
+			} elseif ( $score > 0 && $score === $beste ) {
+				$top[] = $b;
+			}
+		}
+		if ( $top ) {
+			return $top[ $dag % count( $top ) ];
+		}
+	}
+	$rij = array();
+	foreach ( $passend as $b ) {
+		$rij = array_merge( $rij, array_fill( 0, isset( $b['gewicht'] ) ? max( 1, (int) $b['gewicht'] ) : 1, $b ) );
+	}
+	return $rij[ $dag % count( $rij ) ];
+}
+
+// Minder witruimte rond de advertenties op de homepage: de advertentie zelf krap, en de secties ervoor en erna
+// een kleinere afstand tot de advertentie.
+add_action( 'wp_head', function () {
+	echo '<style id="ev-advertentie-ruimte">'
+		. '.ev-advertentie--home{padding-top:24px;padding-bottom:24px}'
+		. '.ev-sectie:has(+.ev-advertentie--home),section:has(+.ev-advertentie--home)>.ev-sectie:last-child,section:has(+.ev-advertentie--home)>.ev-wrap:last-child>.ev-sectie:last-child{padding-bottom:24px}'
+		. '.ev-advertentie--home+.ev-sectie,.ev-advertentie--home+section>.ev-sectie:first-child,.ev-advertentie--home+section>.ev-wrap:first-child.ev-sectie{padding-top:32px}'
+		. '.ev-advertentie--home+.ev-advertentie--home{padding-top:0}'
+		. '</style>' . "\n";
+} );
 
 // Rij met blokbanners van verschillende winkels (homepage). Toont alleen als er minstens één blokbanner is.
 function ev_daisycon_banner_rij( $aantal = 3, $plek = 'homepage-rij' ) {
@@ -244,16 +295,21 @@ function ev_daisycon_banner_rij( $aantal = 3, $plek = 'homepage-rij' ) {
 		return '';
 	}
 	$dag   = (int) wp_date( 'z' );
-	$namen = array_keys( $per_winkel );
+	$namen = array();
+	foreach ( $per_winkel as $naam => $groep ) {
+		$namen = array_merge( $namen, array_fill( 0, max( 1, (int) $groep[0]['gewicht'] ), $naam ) );
+	}
+	// Per dag een ander beginpunt; winkels met een hoger gewicht staan vaker in de rij en komen dus vaker vooraan.
+	$namen = array_values( array_unique( array_merge( array_slice( $namen, $dag % count( $namen ) ), $namen ) ) );
 	$uit   = '';
 	for ( $i = 0; $i < min( $aantal, count( $namen ) ); $i++ ) {
-		$groep = $per_winkel[ $namen[ ( $dag + $i ) % count( $namen ) ] ];
+		$groep = $per_winkel[ $namen[ $i ] ];
 		$b     = $groep[ $dag % count( $groep ) ];
 		$link  = preg_match( '/[?&]ws=/', $b['link'] ) ? preg_replace( '/([?&]ws=)[^&]*/', '${1}' . $plek, $b['link'] ) : $b['link'] . '&ws=' . $plek;
 		$uit  .= '<a href="' . esc_url( $link ) . '" rel="sponsored nofollow noopener" target="_blank" style="display:block;text-align:center">'
 			. '<img src="' . esc_url( $b['beeld'] ) . '" width="' . (int) $b['breedte'] . '" height="' . (int) $b['hoogte'] . '" alt="' . esc_attr( 'Advertentie: ' . $b['programma'] ) . '" loading="lazy" style="max-width:100%;height:auto;border:0;border-radius:12px"></a>';
 	}
-	return '<section class="ev-wrap ev-advertentie" style="padding-top:8px;padding-bottom:40px">'
+	return '<section class="ev-wrap ev-advertentie ev-advertentie--home">'
 		. '<span class="ev-klein" style="display:block;margin-bottom:10px;text-align:center">Advertenties</span>'
 		. '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:center">' . $uit . '</div></section>';
 }
