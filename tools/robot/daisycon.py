@@ -740,12 +740,9 @@ def onderwerp_scores(map_, programmas, woorden_per_programma):
 
 
 def gewichten(api, pid, mid, cfg, naam):
-    """Vanaf `daisycon_gewicht_vanaf` (robot.json, standaard 2027-02-01) en met genoeg kliks: campagnes die per klik
-    meer opleveren vaker tonen (gewicht 1 tot 5). Te weinig kliks: gewicht 2, zodat nieuwe campagnes een kans houden.
-    Daarvoor: iedereen gewicht 1 (gelijk verdeeld)."""
-    vanaf = str(cfg.get("daisycon_gewicht_vanaf", "2027-02-01"))
-    if time.strftime("%Y-%m-%d") < vanaf:
-        return {}
+    """Zodra er genoeg kliks zijn (`daisycon_gewicht_min_kliks`, standaard 100 in 90 dagen): campagnes die per klik
+    meer opleveren vaker tonen (gewicht 1 tot 5). Campagnes met minder dan 20 kliks: gewicht 2, zodat nieuwe
+    campagnes een kans houden. Daarvoor: iedereen gewicht 1 (gelijk verdeeld)."""
     eind = datetime.date.today()
     stats = api.alles(f"/publishers/{pid}/statistics/program", start=str(eind - datetime.timedelta(days=90)),
                       end=str(eind), currency_code="EUR", media_id=mid)
