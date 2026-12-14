@@ -17,6 +17,14 @@ Laatst bijgewerkt: 14 december 2026 (weekmail, Analytics in het weekoverzicht).
 - Na een wijziging op de site: cache van LiteSpeed legen (LiteSpeed Cache > Toolbox > Alles opschonen).
 
 
+
+## Banners bij het onderwerp (sinds 14 december 2026)
+
+- `daisycon.py bijwerken` vraagt per nieuwe campagne één keer aan het kleine model (Haiku, eigen API-sleutel van de site) 10 tot 25 trefwoorden en bewaart die in `tools/robot/daisycon-trefwoorden.json` (eigen woorden kunnen erbij via `daisycon_trefwoorden` in `robot.json`, op campagnenaam). Daarna telt het script per gepubliceerd artikel hoe goed elke campagne past (treffers in titel en samenvatting tellen drie keer; alleen als een trefwoord in titel/samenvatting staat of 6 keer of vaker in de tekst) en zet de scores als `artikelen` in `banners.json`.
+- De plugin (proudkids 1.5.1, energieverstand 1.6.4) toont in een artikel (onder de tekst en in de zijbalk) de campagne met de hoogste score; past er niets, dan per dag een andere.
+- Gewicht naar opbrengst: vanaf `daisycon_gewicht_vanaf` (standaard 2027-02-01) en met minstens 100 kliks in 90 dagen krijgt elke campagne met 20+ kliks een gewicht 1 tot 5 naar opbrengst per klik (campagnes met minder kliks gewicht 2), en komen zwaardere campagnes vaker aan de beurt op de homepage en waar geen onderwerp past. Daarvoor is alles gelijk verdeeld.
+- Witruimte rond de advertenties op de homepage kleiner (24 px boven en onder de advertentie, 24 en 32 px voor de secties ervoor en erna), via een stukje CSS in de plugin.
+
 ## Scheiding van ander werk (sinds 14 december 2026)
 
 - Wens van de eigenaar: niets van deze sites mag zijn andere bedrijf, andere sites, servers of Shopify raken, en andersom. De robot draait op een eigen server (ubuntu-4gb-fsn1-2); het andere werk heeft een eigen server. De Google Cloud-gebruiker voor de rapporten heeft alleen leesrecht op deze twee sites.
