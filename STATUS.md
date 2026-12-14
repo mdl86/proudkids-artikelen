@@ -154,7 +154,7 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 
 ## De robot op de server
 
-- Hetzner-server van de eigenaar (naam ubuntu-4gb-fsn1-2; hij logt in met ssh vanaf zijn MacBook, in de terminal van VS Code). Zijn tweede server, iq-ads-agent, is voor ander werk.
+- Hetzner-server van de eigenaar (naam ubuntu-4gb-fsn1-2; hij logt in met ssh vanaf zijn MacBook, in de terminal van VS Code). Ander werk van de eigenaar draait op een aparte server.
 - Map `~/artikelrobot`: één kloon per site (`proudkids/`, `energieverstand/`), deploy key per site (bij GitHub onder Settings > Deploy keys, met schrijfrecht), API-sleutels in `~/artikelrobot/.env`. Deze site gebruikt de algemene `ANTHROPIC_API_KEY`; een eigen sleutel kan als `ANTHROPIC_API_KEY_PROUDKIDS`.
 - Gestart door cron (tijden in UTC, dus in de wintertijd een uur vroeger dan Nederlandse tijd): nieuw ma/wo/vr 11:07, herzien di/do/za/zo 11:37, bijwerken zo 11:52, Daisycon elke nacht 4:43 (prijstabellen op maandag), weekoverzicht maandag 6:13.
 - Sleutels in `.env`: ook `PIXABAY_API_KEY` (optioneel, voor foto's). Privé-map voor het weekoverzicht: `~/artikelrobot/rapport` (kloon van `mdl86/sites-rapport`, eigen deploy key `~/artikelrobot/deploykey-rapport`). Productfeeds worden per dag bewaard in `~/artikelrobot/feeds/`.
