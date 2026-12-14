@@ -8,9 +8,9 @@ from html import escape
 
 HUISSTIJL = {
     "proudkids": {"naam": "Proudkids", "kleur": "#9B2456", "accent": "#FFB48A", "zacht": "#FBF4EE",
-                  "inkt": "#2B1F2E", "rand": "#EFE5DD"},
+                  "inkt": "#2B1F2E", "rand": "#EFE5DD", "link": "#9B2456"},
     "energieverstand": {"naam": "Energieverstand", "kleur": "#0E1F2B", "accent": "#FFD21F", "zacht": "#F2F5F7",
-                        "inkt": "#0E1F2B", "rand": "#E3E8EC"},
+                        "inkt": "#0E1F2B", "rand": "#E3E8EC", "link": "#1552C7"},
 }
 FONT = "font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"
 GROEN, GROEN_BG = "#0B6B2E", "#E3F4E8"
@@ -86,7 +86,7 @@ def site_kaart(s):
                        verschil(a_nu, a_toen), st)
         + tegel(euro(verdiend), "Verdiend", s.get("verdiend_uitleg") or "Commissie die deze week binnenkwam.",
                 verschil(verdiend, s.get("verdiend_toen")), st) + "</tr>")
-    nieuw = [f'<a href="{escape(u)}" style="color:{st["kleur"]};text-decoration:underline;">{escape(t)}</a>'
+    nieuw = [f'<a href="{escape(u)}" style="color:{st["link"]};text-decoration:underline;">{escape(t)}</a>'
              for t, u in s.get("nieuw", [])]
     gelezen = [f'{escape(t)} <span style="color:{GRIJS};">({getal(n)}x)</span>' for t, n in s.get("gelezen", [])]
     zoek = [f'“{escape(t)}” <span style="color:{GRIJS};">({getal(n)}x gezien)</span>' for t, n in s.get("zoekwoorden", [])]
