@@ -2,7 +2,7 @@
 
 Lees dit eerst in elk gesprek over deze site. Werk het bij aan het eind van een gesprek waarin iets is veranderd: zet de datum bovenaan, pas de regels aan die niet meer kloppen, en zet wat je niet zeker weet onder "Onbekend". Geen wachtwoorden, sleutels of persoonsgegevens in dit bestand: de map is openbaar.
 
-Laatst bijgewerkt: 14 december 2026 (weekmail naar eigenaar en Myrthe, Analytics in het weekoverzicht).
+Laatst bijgewerkt: 14 december 2026 (weekmail, Analytics in het weekoverzicht).
 
 ## De site
 
