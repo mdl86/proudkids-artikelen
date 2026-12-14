@@ -149,7 +149,7 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 - Weekoverzicht waarschuwt nu onder "Let op" als de robot 3 dagen niets plaatste (tegoed op console.anthropic.com?) of als de Daisycon-koppeling 2 dagen niet is vernieuwd. Automatisch bijladen van tegoed kan de eigenaar zelf aanzetten in de Anthropic-console (betaalinstelling).
 - Oude TXT-record `google-site-verification=WxUCeujLx…` op 14 december 2026 door de eigenaar verwijderd; SPF en de CNAME `bp4eomhqqkch` staan nog (nagekeken).
 - Bing Webmaster Tools: klaar (14 december 2026). Beide sites geïmporteerd uit Search Console (alleen leesrecht), sitemap `wp-sitemap.xml` ingediend; Bing heeft tot 48 uur nodig voor de eerste cijfers.
-- Testen of mail aan mail@proudkids.nl aankomt (info@ werkt, getest 7 december 2026).
+- Mail aan mail@proudkids.nl en info@ komt aan (getest 7 en 14 december 2026).
 - Op 7 en 8 december komen twee artikelen over zindelijkheid kort na elkaar (`s-nachts-zindelijk-worden` en `tijd-voor-zindelijkheid`). Nakijken of ze elkaar niet herhalen en naar elkaar verwijzen.
 
 ## De robot op de server
