@@ -24,6 +24,7 @@ Laatst bijgewerkt: 14 december 2026 (weekmail, Analytics in het weekoverzicht).
 - De plugin (proudkids 1.5.1, energieverstand 1.6.4) toont in een artikel (onder de tekst en in de zijbalk) de campagne met de hoogste score; past er niets, dan per dag een andere.
 - Gewicht naar opbrengst: zodra er minstens 100 kliks in 90 dagen zijn (`daisycon_gewicht_min_kliks`) krijgt elke campagne met 20+ kliks een gewicht 1 tot 5 naar opbrengst per klik (campagnes met minder kliks gewicht 2), en komen zwaardere campagnes vaker aan de beurt op de homepage en waar geen onderwerp past. Daarvoor is alles gelijk verdeeld.
 - Witruimte rond de advertenties op de homepage kleiner (24 px boven en onder de advertentie, 24 en 32 px voor de secties ervoor en erna), via een stukje CSS in de plugin.
+- Let op: de server start `daisycon.py` en haalt daarna pas de nieuwe versie op (de pull zit in het script zelf). Een wijziging aan `daisycon.py` werkt dus pas de tweede nacht. De eerste run met onderwerpkoppeling is daardoor die van 16 december 2026 (de run van 15 december draaide nog de oude versie; nagekeken).
 
 ## Scheiding van ander werk (sinds 14 december 2026)
 
@@ -118,6 +119,7 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 - Volledige analyse: Google Doc "Nieuwe sites - analyse uitvaart en private lease (7 december 2026)" in de Google Drive van de eigenaar.
 - Nieuwe analyse 14 december 2026 (Ubersuggest NL + openbare Daisycon-campagnepagina's, zonder Daisycon-login): top 3 (1) vakantieparken ("vakantiepark" 60.500/mnd, moeilijkheid 17; 189 van 300 long-tail-zoekwoorden moeilijkheid ≤30, samen ruim 540.000/mnd; Daisycon o.a. Dierenbos 5-12%, Beekse Bergen 3-8%, Campings.com NL 12%, Bungalows.nl; past bij het publiek van proudkids), (2) private lease (40.500/mnd, moeilijkheid 24; DirectLease €35, Lease'm €140 per contract, Daisycon Autoleasevergelijker; AFM-regels), (3) uitvaart(verzekering) (12.100/mnd, klikprijs €46, moeilijkheid 30; Monuta €80-145, DELA €145; alleen via de Daisycon-uitvaartverzekeringentool, geen advies, provisieverbod). Afgevallen: auto- en zorgverzekering (moeilijkheid 62-65), sim only (advertentiemoeilijkheid 100), huisdierenverzekering (60). "Warmtepomp" (40.500/mnd, moeilijkheid 12) hoort bij energieverstand, geen nieuwe site.
 - Domeinkeuze vakantieparken (14 december 2026, eigenaar): welkvakantiepark.nl (toen nog vrij bij SIDN). De eigenaar registreert zelf bij mijn.host en hoogt het pakket op naar Advance; daarna site, robot en Daisycon opzetten zoals bij energieverstand.
+- 15 december 2026: ophogen bij mijn.host wordt verrekend (gezien in het winkelmandje van de eigenaar: Basic €31,45 incl. btw voor een jaar na verrekening). Basic = max. 5 domeinen, Advance = max. 10. Bijgesteld advies: Basic is genoeg (3 sites nu + welkvakantiepark + later één); nu alleen welkvakantiepark starten, klein en zorgvuldig (eigen werkwijze voor parkpagina's: lijstjes en feiten van de parken zelf, eerst 10 pagina's die nagelopen zijn, dan pas de robot); private lease en uitvaart wachten tot de cijfers van maart 2027. De eigenaar moet nog kiezen.
 
 ## Vangnet (sinds 9 december 2026)
 
