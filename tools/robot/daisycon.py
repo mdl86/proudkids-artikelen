@@ -32,7 +32,7 @@ MAP = Path.home() / "artikelrobot"
 ENV = MAP / ".env"
 TOKENS = MAP / "daisycon-tokens.json"
 LOG = MAP / "logs" / "daisycon.log"
-SITES = ["proudkids", "energieverstand"]
+SITES = ["proudkids", "energieverstand", "welkvakantiepark"]
 
 LOGIN = "https://login.daisycon.com/oauth"
 REDIRECT = "https://login.daisycon.com/oauth/cli"
@@ -1234,7 +1234,7 @@ def rapport():
                                    "let_op": let_op, "sites": mail_sites})
     except Exception as fout:  # valt terug op de eenvoudige opmaak
         log(f"rapport-mail: opmaak mislukt ({fout.__class__.__name__}: {str(fout)[:100]})")
-    if not rapport_mailen(tekst, f"Weekoverzicht week {week}: proudkids en energieverstand", html):
+    if not rapport_mailen(tekst, f"Weekoverzicht week {week}: proudkids, energieverstand en welkvakantiepark", html):
         log("rapport-mail: niet verstuurd")
 
 
