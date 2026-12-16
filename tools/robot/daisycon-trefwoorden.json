@@ -1,0 +1,85 @@
+{
+ "12504": {
+  "naam": "Oppasland",
+  "woorden": [
+   "oppasland"
+  ],
+  "bron": "naam",
+  "datum": "2026-12-16"
+ },
+ "12921": {
+  "naam": "Goedgemerkt (NL / BENL)",
+  "woorden": [
+   "goedgemerkt"
+  ],
+  "bron": "naam",
+  "datum": "2026-12-16"
+ },
+ "14523": {
+  "naam": "invulboekjes.nl",
+  "woorden": [
+   "invulboekjes.nl"
+  ],
+  "bron": "naam",
+  "datum": "2026-12-16"
+ },
+ "14844": {
+  "naam": "Van Asten Babysuperstore (NL)",
+  "woorden": [
+   "van asten babysuperstore"
+  ],
+  "bron": "naam",
+  "datum": "2026-12-16"
+ },
+ "16616": {
+  "naam": "Mijn Hummeltje (NL)",
+  "woorden": [
+   "mijn hummeltje"
+  ],
+  "bron": "naam",
+  "datum": "2026-12-16"
+ },
+ "16830": {
+  "naam": "Van Asten Babysuperstore (BE)",
+  "woorden": [
+   "van asten babysuperstore",
+   "kinderwagen",
+   "buggy",
+   "autostoeltje",
+   "babyfoon",
+   "wiegje",
+   "commode",
+   "babybox",
+   "kinderstoel",
+   "babyuitzet",
+   "box",
+   "reiswieg",
+   "draagzak",
+   "babydragers",
+   "luiertas",
+   "babybad",
+   "maxi-cosi",
+   "babyzitje",
+   "wandmeubel babykamer",
+   "kinderbed"
+  ],
+  "bron": "model",
+  "datum": "2026-12-16"
+ },
+ "19527": {
+  "naam": "Little Dutch (NL)",
+  "woorden": [
+   "little dutch"
+  ],
+  "bron": "naam",
+  "datum": "2026-12-16"
+ },
+ "20612": {
+  "naam": "Studio Bambacht",
+  "woorden": [
+   "studio bambacht"
+  ],
+  "bron": "naam",
+  "datum": "2026-12-16"
+ }
+}

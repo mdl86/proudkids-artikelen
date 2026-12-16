@@ -8,7 +8,9 @@
   "breedte": 300,
   "hoogte": 250,
   "bijgewerkt": "2023-08-22 10:52:49",
-  "programma": "Goedgemerkt (NL / BENL)"
+  "programma": "Goedgemerkt (NL / BENL)",
+  "artikelen": {},
+  "gewicht": 1
  },
  {
   "programma_id": 19527,
@@ -19,7 +21,9 @@
   "breedte": 300,
   "hoogte": 250,
   "bijgewerkt": "2026-10-19 11:28:23",
-  "programma": "Little Dutch (NL)"
+  "programma": "Little Dutch (NL)",
+  "artikelen": {},
+  "gewicht": 1
  },
  {
   "programma_id": 16616,
@@ -30,7 +34,9 @@
   "breedte": 300,
   "hoogte": 250,
   "bijgewerkt": "2026-12-14 10:54:59",
-  "programma": "Mijn Hummeltje (NL)"
+  "programma": "Mijn Hummeltje (NL)",
+  "artikelen": {},
+  "gewicht": 1
  },
  {
   "programma_id": 12504,
@@ -41,7 +47,9 @@
   "breedte": 336,
   "hoogte": 280,
   "bijgewerkt": "2020-02-11 12:38:40",
-  "programma": "Oppasland"
+  "programma": "Oppasland",
+  "artikelen": {},
+  "gewicht": 1
  },
  {
   "programma_id": 16830,
@@ -52,7 +60,12 @@
   "breedte": 300,
   "hoogte": 250,
   "bijgewerkt": "2026-12-14 09:50:25",
-  "programma": "Van Asten Babysuperstore (BE)"
+  "programma": "Van Asten Babysuperstore (BE)",
+  "artikelen": {
+   "babyuitzet": 14,
+   "best-getest-kinderwagens": 30
+  },
+  "gewicht": 1
  },
  {
   "programma_id": 14844,
@@ -63,7 +76,9 @@
   "breedte": 300,
   "hoogte": 250,
   "bijgewerkt": "2026-12-14 09:50:35",
-  "programma": "Van Asten Babysuperstore (NL)"
+  "programma": "Van Asten Babysuperstore (NL)",
+  "artikelen": {},
+  "gewicht": 1
  },
  {
   "programma_id": 12921,
@@ -74,7 +89,9 @@
   "breedte": 1334,
   "hoogte": 417,
   "bijgewerkt": "2023-08-22 10:52:50",
-  "programma": "Goedgemerkt (NL / BENL)"
+  "programma": "Goedgemerkt (NL / BENL)",
+  "artikelen": {},
+  "gewicht": 1
  },
  {
   "programma_id": 19527,
@@ -85,7 +102,9 @@
   "breedte": 728,
   "hoogte": 90,
   "bijgewerkt": "2026-10-19 11:28:23",
-  "programma": "Little Dutch (NL)"
+  "programma": "Little Dutch (NL)",
+  "artikelen": {},
+  "gewicht": 1
  },
  {
   "programma_id": 16616,
@@ -96,7 +115,9 @@
   "breedte": 960,
   "hoogte": 125,
   "bijgewerkt": "2026-12-14 10:57:32",
-  "programma": "Mijn Hummeltje (NL)"
+  "programma": "Mijn Hummeltje (NL)",
+  "artikelen": {},
+  "gewicht": 1
  },
  {
   "programma_id": 12504,
@@ -107,7 +128,9 @@
   "breedte": 728,
   "hoogte": 90,
   "bijgewerkt": "2020-02-11 12:38:41",
-  "programma": "Oppasland"
+  "programma": "Oppasland",
+  "artikelen": {},
+  "gewicht": 1
  },
  {
   "programma_id": 16830,
@@ -118,7 +141,12 @@
   "breedte": 728,
   "hoogte": 90,
   "bijgewerkt": "2026-12-14 09:50:25",
-  "programma": "Van Asten Babysuperstore (BE)"
+  "programma": "Van Asten Babysuperstore (BE)",
+  "artikelen": {
+   "babyuitzet": 14,
+   "best-getest-kinderwagens": 30
+  },
+  "gewicht": 1
  },
  {
   "programma_id": 14844,
@@ -129,6 +157,8 @@
   "breedte": 728,
   "hoogte": 90,
   "bijgewerkt": "2026-12-14 09:50:35",
-  "programma": "Van Asten Babysuperstore (NL)"
+  "programma": "Van Asten Babysuperstore (NL)",
+  "artikelen": {},
+  "gewicht": 1
  }
 ]
