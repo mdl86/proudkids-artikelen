@@ -85,5 +85,79 @@
     "peuter": "toddler playing with parent",
     "kleuter": "preschool child playing",
     "schoolkids": "school child family"
+  },
+  "daisycon_trefwoorden": {
+    "Oppasland": [
+      "oppas",
+      "babysit",
+      "babysitter",
+      "kinderopvang",
+      "kinderopvangtoeslag",
+      "gastouder",
+      "bso",
+      "buitenschoolse opvang",
+      "kinderdagverblijf"
+    ],
+    "Goedgemerkt (NL / BENL)": [
+      "naamstickers",
+      "naamlabels",
+      "strijklabels",
+      "kledinglabels",
+      "kinderdagverblijf",
+      "creche",
+      "basisschool"
+    ],
+    "invulboekjes.nl": [
+      "invulboek",
+      "babyboek",
+      "zwangerschapsdagboek",
+      "dagboek",
+      "herinneringen",
+      "kraamcadeau"
+    ],
+    "Van Asten Babysuperstore (NL)": [
+      "kinderwagen",
+      "buggy",
+      "autostoeltje",
+      "babyfoon",
+      "box",
+      "kinderstoel",
+      "babyuitzet",
+      "reiswieg",
+      "draagzak",
+      "luiertas",
+      "babybad",
+      "maxi-cosi",
+      "kinderbed",
+      "wieg",
+      "commode"
+    ],
+    "Van Asten Babysuperstore (BE)": [
+      "kinderwagen",
+      "buggy",
+      "autostoeltje",
+      "babyfoon",
+      "box",
+      "kinderstoel",
+      "babyuitzet",
+      "reiswieg",
+      "draagzak",
+      "luiertas",
+      "babybad",
+      "maxi-cosi",
+      "kinderbed",
+      "wieg",
+      "commode"
+    ],
+    "Little Dutch (NL)": [
+      "babyspeelgoed",
+      "houten speelgoed",
+      "speelkleed",
+      "rammelaar",
+      "knuffel",
+      "babykamer",
+      "boxkleed",
+      "kraamcadeau"
+    ]
   }
 }

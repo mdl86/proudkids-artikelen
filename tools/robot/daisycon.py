@@ -683,11 +683,17 @@ def woorden_vragen(programma, cfg, naam):
     try:
         r = requests.post("https://api.anthropic.com/v1/messages", timeout=60, headers={
             "x-api-key": sleutel, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-            json={"model": cfg.get("model_klein", "claude-haiku-5-5"), "max_tokens": 400,
+            json={"model": cfg.get("model_klein", "claude-haiku-5-5"), "max_tokens": 1200,
                   "messages": [{"role": "user", "content": vraag}]})
         r.raise_for_status()
         tekst = "".join(b.get("text", "") for b in r.json().get("content", []))
-        lijst = json.loads(tekst[tekst.index("["):tekst.rindex("]") + 1])
+        try:
+            lijst = json.loads(tekst[tekst.index("["):tekst.rindex("]") + 1])
+        except ValueError:
+            # Afgekapt of met uitleg eromheen: pak de losse woorden tussen aanhalingstekens.
+            lijst = re.findall(r'"([^"\n]{3,40})"', tekst)
+        if not lijst:
+            raise ValueError("geen woorden in het antwoord")
         woorden = [str(w).strip().lower() for w in lijst if 3 <= len(str(w).strip()) <= 40][:25]
         return list(dict.fromkeys(reserve + woorden)), "model"
     except Exception as fout:
@@ -697,16 +703,16 @@ def woorden_vragen(programma, cfg, naam):
 
 def trefwoorden(map_, programmas, cfg, naam):
     """Trefwoorden per campagne, bewaard in de map (openbaar, alleen woorden). Eigen woorden uit robot.json
-    (`daisycon_trefwoorden`, op campagnenaam) gaan altijd mee. Een campagne met alleen de naam wordt na 7 dagen
-    opnieuw geprobeerd."""
+    (`daisycon_trefwoorden`, op campagnenaam) gaan altijd mee. Een campagne met alleen de naam wordt de volgende
+    nacht opnieuw geprobeerd."""
     pad = map_ / TREFWOORDEN
     bewaard = json.loads(pad.read_text(encoding="utf-8")) if pad.exists() else {}
     vandaag = time.strftime("%Y-%m-%d")
-    week_terug = (datetime.date.today() - datetime.timedelta(days=7)).isoformat()
     for p in programmas:
         k = str(p["id"])
         oud = bewaard.get(k)
-        if not oud or (oud.get("bron") == "naam" and oud.get("datum", "") <= week_terug):
+        # Alleen de naam (het model gaf niets bruikbaars): de volgende nacht opnieuw proberen.
+        if not oud or (oud.get("bron") == "naam" and oud.get("datum", "") < vandaag):
             woorden, bron = woorden_vragen(p, cfg, naam)
             bewaard[k] = {"naam": p["naam"], "woorden": woorden, "bron": bron, "datum": vandaag}
             log(f"{naam}: trefwoorden voor {p['naam']}: {', '.join(woorden[:8])}{' ...' if len(woorden) > 8 else ''}")
