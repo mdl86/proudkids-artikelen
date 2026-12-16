@@ -90,7 +90,7 @@ EOS
 chmod +x draai.sh
 
 # Planning (servertijd UTC): ma/wo/vr een nieuw artikel, di/do/za/zo een herziening, zo bijwerken (artikelen ouder dan 90 dagen),
-# elke dag om 10:41 drie parken van welkvakantiepark nakijken, elke nacht om 4:43 de goedgekeurde Daisycon-campagnes en banners ophalen, maandag 6:13 het weekoverzicht (privé).
+# ma/wo/vr 12:22 een nieuw artikel voor welkvakantiepark, elke dag om 10:41 drie parken van welkvakantiepark nakijken, elke nacht om 4:43 de goedgekeurde Daisycon-campagnes en banners ophalen, maandag 6:13 het weekoverzicht (privé).
 ( crontab -l 2>/dev/null | grep -v artikelrobot || true
   echo "7 11 * * 1,3,5 $MAP/draai.sh proudkids nieuw >/dev/null 2>&1 # artikelrobot"
   echo "37 11 * * 0,2,4,6 $MAP/draai.sh proudkids herzien >/dev/null 2>&1 # artikelrobot"
@@ -98,6 +98,7 @@ chmod +x draai.sh
   echo "52 11 * * 0 $MAP/draai.sh proudkids bijwerken >/dev/null 2>&1 # artikelrobot"
   echo "7 12 * * 0 $MAP/draai.sh energieverstand bijwerken >/dev/null 2>&1 # artikelrobot"
   echo "41 10 * * * $MAP/draai.sh welkvakantiepark parken >/dev/null 2>&1 # artikelrobot"
+  echo "22 12 * * 1,3,5 $MAP/draai.sh welkvakantiepark nieuw >/dev/null 2>&1 # artikelrobot"
   echo "43 4 * * * $MAP/venv/bin/python $MAP/proudkids/tools/robot/daisycon.py bijwerken >/dev/null 2>&1 # artikelrobot"
   echo "13 6 * * 1 $MAP/venv/bin/python $MAP/proudkids/tools/robot/daisycon.py rapport >/dev/null 2>&1 # artikelrobot"
 ) | crontab -
