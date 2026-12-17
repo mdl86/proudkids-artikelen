@@ -2,42 +2,130 @@
  "12504": {
   "naam": "Oppasland",
   "woorden": [
-   "oppasland"
+   "oppasland",
+   "oppas",
+   "babysitter",
+   "oppassen",
+   "babysitten",
+   "kinderoppas",
+   "oppas zoeken",
+   "oppas inhuren",
+   "avondoppas",
+   "oppascentrale",
+   "oppasdienst",
+   "oppas voor peuter",
+   "oppas aanvragen",
+   "kinderopvang aan huis",
+   "oppas in de buurt",
+   "vervanging oppas",
+   "oppas voor baby",
+   "oppasadres",
+   "oppas tarief",
+   "oppas op afroep",
+   "weekendoppas"
   ],
-  "bron": "naam",
-  "datum": "2026-12-16"
+  "bron": "model",
+  "datum": "2026-12-17"
  },
  "12921": {
   "naam": "Goedgemerkt (NL / BENL)",
   "woorden": [
-   "goedgemerkt"
+   "goedgemerkt",
+   "merkregistratie",
+   "handelsmerk",
+   "merk registreren",
+   "merknaam beschermen",
+   "benelux-merk",
+   "benelux merkenbureau",
+   "merkbescherming",
+   "merkenrecht",
+   "merkenregister",
+   "intellectueel eigendom",
+   "logo beschermen",
+   "bedrijfsnaam beschermen",
+   "merk laten registreren",
+   "inschrijving merk",
+   "merkinbreuk"
   ],
-  "bron": "naam",
-  "datum": "2026-12-16"
+  "bron": "model",
+  "datum": "2026-12-17"
  },
  "14523": {
   "naam": "invulboekjes.nl",
   "woorden": [
-   "invulboekjes.nl"
+   "invulboekjes.nl",
+   "invulboekje",
+   "invulboek",
+   "doeboek",
+   "activiteitenboek",
+   "kleurboek",
+   "puzzelboekje",
+   "woordzoeker",
+   "stickerboek",
+   "binnenspelen",
+   "regenachtige dag",
+   "vakantieactiviteiten",
+   "verveling tegengaan",
+   "knutselen met kinderen",
+   "creatieve activiteiten",
+   "autorit met kinderen",
+   "zomervakantie activiteiten",
+   "kinderen zoet houden",
+   "puzzelen met kinderen"
   ],
-  "bron": "naam",
-  "datum": "2026-12-16"
+  "bron": "model",
+  "datum": "2026-12-17"
  },
  "14844": {
   "naam": "Van Asten Babysuperstore (NL)",
   "woorden": [
-   "van asten babysuperstore"
+   "van asten babysuperstore",
+   "kinderwagen",
+   "buggy",
+   "autostoeltje",
+   "babyfoon",
+   "wieg",
+   "babykamer",
+   "commode",
+   "box",
+   "babyuitzet",
+   "kraamcadeau",
+   "luiers",
+   "flesjes",
+   "kinderstoel",
+   "babybadje",
+   "verschoonkussen"
   ],
-  "bron": "naam",
-  "datum": "2026-12-16"
+  "bron": "model",
+  "datum": "2026-12-17"
  },
  "16616": {
   "naam": "Mijn Hummeltje (NL)",
   "woorden": [
-   "mijn hummeltje"
+   "mijn hummeltje",
+   "babykleding",
+   "kinderkleding",
+   "rompertjes",
+   "babyrompertjes",
+   "peuterkleding",
+   "kraamcadeau",
+   "babyshower cadeau",
+   "babykleertjes",
+   "pyjama voor peuters",
+   "meisjesjurkjes",
+   "winterjas voor kinderen",
+   "babymutsje",
+   "kindersokken",
+   "babyslofjes",
+   "biologische babykleding",
+   "duurzame kinderkleding",
+   "zomerkleding voor peuters",
+   "kinderschoenen",
+   "baby-outfit",
+   "kinderbadjas"
   ],
-  "bron": "naam",
-  "datum": "2026-12-16"
+  "bron": "model",
+  "datum": "2026-12-17"
  },
  "16830": {
   "naam": "Van Asten Babysuperstore (BE)",
@@ -69,17 +157,55 @@
  "19527": {
   "naam": "Little Dutch (NL)",
   "woorden": [
-   "little dutch"
+   "little dutch",
+   "houten speelgoed",
+   "kinderkamer inrichten",
+   "babykamer",
+   "kinderbed",
+   "dekbedovertrek kinderen",
+   "kinderdekbed",
+   "kinderkleding",
+   "babykleding",
+   "rompertje",
+   "peuterspeelgoed",
+   "speelkeuken",
+   "poppenhuis",
+   "kinderbehang",
+   "muurdecoratie kinderkamer",
+   "kinderstoeltje",
+   "knuffeldier",
+   "kinderservies",
+   "kinderfeestje cadeau",
+   "kinderopvang spullen",
+   "kinderwagen accessoires"
   ],
-  "bron": "naam",
-  "datum": "2026-12-16"
+  "bron": "model",
+  "datum": "2026-12-17"
  },
  "20612": {
   "naam": "Studio Bambacht",
   "woorden": [
-   "studio bambacht"
+   "studio bambacht",
+   "kinderkamer inrichten",
+   "babykamer inspiratie",
+   "kinderkamer decoratie",
+   "muurstickers kinderkamer",
+   "kinderbehang",
+   "speelhoek inrichten",
+   "kinderbedden",
+   "babykamer thema",
+   "kinderkamer styling",
+   "wanddecoratie kinderkamer",
+   "kinderkamer accessoires",
+   "kinderkamer kleuren",
+   "boxkleed babykamer",
+   "kinderkamerlamp",
+   "babykamer ontwerp",
+   "kinderbehang op maat",
+   "kinderkamer met dieren",
+   "kinderkamer voor peuters"
   ],
-  "bron": "naam",
-  "datum": "2026-12-16"
+  "bron": "model",
+  "datum": "2026-12-17"
  }
 }
