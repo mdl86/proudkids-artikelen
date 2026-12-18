@@ -95,6 +95,15 @@ def piekmaanden(d):
     return []
 
 
+def extra_domeinen(d):
+    """Extra veld 'domeinen: merk.nl, winkel.nl' in ONDERWERPEN.md: eigen sites van het merk of de verkoper.
+    Nodig bij onderwerpen over een merk of product, anders vindt de robot alleen algemene bronnen."""
+    for veld in d[4:]:
+        if veld.lower().startswith("domeinen:"):
+            return [x.strip().lower().removeprefix("www.") for x in veld.split(":", 1)[1].split(",") if x.strip()]
+    return []
+
+
 def seizoen(d, maand=None):
     """'nu' als de piek binnen 0-2 maanden valt (dan voorrang), 'wacht' als het buiten het seizoen is, anders ''."""
     pieken = piekmaanden(d)
@@ -111,7 +120,8 @@ def kies(soort, slug=None, overslaan=()):
         for d in regels("ONDERWERPEN.md"):
             if len(d) < 4:
                 continue
-            o = {"slug": d[0], "titel": d[1], "categorie": d[2], "zoekwoorden": d[3], "aanwijzing": ""}
+            o = {"slug": d[0], "titel": d[1], "categorie": d[2], "zoekwoorden": d[3], "aanwijzing": "",
+                 "domeinen": extra_domeinen(d)}
             if slug and o["slug"] != slug:
                 continue
             if slug:
@@ -189,9 +199,20 @@ def vraag_tool(model, system, tekst, tool, naam, max_tokens=32000):
     raise RuntimeError(f"geen antwoord via {tool['name']} (stop: {r.stop_reason})")
 
 
-def toegestaan(url):
+# Zinnen die verraden hoe een artikel tot stand kwam; die horen niet in een artikel.
+WERKWIJZE = re.compile(r"\b(in deze run|deze run|hebben (?:we|wij) (?:niet )?(?:bij|uit) (?:de )?bronnen|"
+                       r"(?:bij|uit) (?:de )?bronnen (?:hebben )?opgehaald|bronnen voor dit artikel|"
+                       r"opgehaalde bronnen|we gokken niet|niet kunnen vaststellen)\b", re.I)
+
+
+def werkwijze_in(art):
+    return sorted(set(m.lower() for m in WERKWIJZE.findall(
+        re.sub(r"<[^>]+>", " ", art.get("inhoud", "") + " " + art.get("samenvatting", "") + " " + art.get("titel", "")))))
+
+
+def toegestaan(url, extra=()):
     host = re.sub(r"^www\.", "", requests.utils.urlparse(url).hostname or "")
-    return any(host == d or host.endswith("." + d) for d in CFG["bron_domeinen"])
+    return any(host == d or host.endswith("." + d) for d in list(CFG["bron_domeinen"]) + list(extra))
 
 
 def leesbaar_adres(u):
@@ -211,11 +232,16 @@ def bronnen_zoeken(o, overslaan=()):
         "Liefst gewone webpagina's; een pdf van een officiële organisatie mag ook als die het onderwerp echt dekt. "
         "Geen Word-, Excel- of zip-bestanden. "
         "Geef daarna alleen de adressen, één per regel, zonder verdere tekst.")
+    extra = o.get("domeinen") or []
+    if extra:
+        vraagtekst += ("\n\nDit onderwerp gaat over een merk of product. Zoek daarom ook de eigen productpagina's, "
+                       "prijzen, specificaties en eventuele veiligheidsmeldingen op: " + ", ".join(extra) +
+                       ". Neem minstens twee van die pagina's op.")
     if overslaan:
         vraagtekst += ("\n\nDeze adressen zijn al geprobeerd; kies andere pagina's:\n" + "\n".join(overslaan))
     berichten = [{"role": "user", "content": vraagtekst}]
     tools = [{"type": CFG["zoektool"], "name": "web_search", "max_uses": CFG["max_zoekacties"],
-              "allowed_domains": CFG["bron_domeinen"]}]
+              "allowed_domains": list(CFG["bron_domeinen"]) + list(o.get("domeinen") or [])}]
     tekst = ""
     for _ in range(4):
         try:
@@ -235,7 +261,7 @@ def bronnen_zoeken(o, overslaan=()):
     urls = []
     for u in re.findall(r"https://[^\s)\]>\"']+", tekst):
         u = u.rstrip(".,;")
-        if toegestaan(u) and leesbaar_adres(u) and u not in urls and u not in overslaan:
+        if toegestaan(u, o.get("domeinen") or []) and leesbaar_adres(u) and u not in urls and u not in overslaan:
             urls.append(u)
     return urls[: 2 * CFG["max_bronnen"]]
 
@@ -732,6 +758,9 @@ def een_onderwerp(o, a):
         log(f"{len(bronnen)} bronnen opgehaald")
         if len(bronnen) < 4:
             return mislukt(o, a, f"te weinig bronnen ({len(bronnen)} opgehaald; niet gelukt: {fouten_kort(mis)})")
+        if o.get("domeinen") and not any(toegestaan(b["url"], o["domeinen"]) and not toegestaan(b["url"])
+                                         for b in bronnen):
+            return mislukt(o, a, "onderwerp over een merk, maar geen pagina van het merk of de verkoper opgehaald")
         art = schrijven(o, bronnen)
         log(f"geschreven: {art['titel']}")
 
@@ -748,6 +777,10 @@ def een_onderwerp(o, a):
         if mis:
             log(f"wijzigingen niet te plaatsen, artikel blijft concept: {mis}")
             status = "draft"
+
+    if werkwijze_in(art):
+        log(f"tekst over hoe het artikel is gemaakt, artikel blijft concept: {werkwijze_in(art)}")
+        status = "draft"
 
     vreemd = links_in_orde(art["inhoud"], bronnen)
     if vreemd:
@@ -858,6 +891,9 @@ def bijwerken(a):
         if mis:
             o["slug"] = "bijwerken:" + o["slug"]
             return mislukt(o, a, f"wijzigingen niet te plaatsen: {mis}")
+        if werkwijze_in(art):
+            o["slug"] = "bijwerken:" + o["slug"]
+            return mislukt(o, a, f"tekst over hoe het artikel is gemaakt: {werkwijze_in(art)}")
         vreemd = links_in_orde(art["inhoud"], bronnen)
         if vreemd:
             o["slug"] = "bijwerken:" + o["slug"]
