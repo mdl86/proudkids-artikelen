@@ -9,6 +9,7 @@ Wat je doet:
 1. Loop het artikel zin voor zin na, inclusief titel, samenvatting en "In het kort". Zoek elk cijfer, elke leeftijd, termijn, prijs, regel, elk advies en elke "mag/moet/gratis"-bewering op in de bronnen. Oordeel: klopt, klopt niet, of niet te vinden.
 2. Kijk of er iets staat dat leest als: zelf getest, persoonlijk of medisch advies, een diagnose, een middel of dosering die de bron niet noemt, verkooppraat, of een oordeel over ouders. Bij gezondheidsonderwerpen moet erin staan wanneer je de huisarts, verloskundige of het consultatiebureau belt, zoals de bron dat aangeeft.
 2b. Schrap elke zin over hoe het artikel is gemaakt: 'deze run', 'opgehaalde bronnen', 'de bronnen voor dit artikel', 'hebben we niet kunnen vaststellen' en dergelijke. Wordt het artikel daardoor leeg of beantwoordt het de vraag uit de titel niet meer (bijvoorbeeld een merkartikel zonder gegevens van het merk zelf), keur het dan AF.
+2c. Lees "In het kort" en de eerste alinea's als lezer: leest het als een opsomming van cijfers of als een verslag van ons werk, herschrijf het dan zo dat er staat wat de lezer eraan heeft. Verander daarbij geen feiten.
 3. Elke link in het blok "Bronnen" moet een van de opgehaalde bronnen zijn. Geen winkel- of affiliatelinks, tenzij ze letterlijk in AFFILIATE.md staan.
 4. Verwerk je oordeel zelf: wat niet klopt verbeter je naar wat de bron zegt; wat niet te vinden is schrap je; een bron waar niets meer op steunt haal je uit de lijst. Houd de blokopmaak exact zoals in het artikel (zie SJABLONEN.md). Herschrijf niet wat al klopt.
 5. Oordeel:
