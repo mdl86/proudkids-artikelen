@@ -13,14 +13,27 @@
   "gewicht": 1
  },
  {
-  "programma_id": 19527,
-  "advertentie_id": 1979690,
+  "programma_id": 19868,
+  "advertentie_id": 1855990,
   "vorm": "blok",
-  "link": "https://aff.little-dutch.com/c/?si=19527&li=1979690&wi=420918&ws=homepage",
-  "beeld": "https://static-dscn.net/19527/1979690/?wi=420918&ws=homepage",
+  "link": "https://glp8.net/c/?si=19868&li=1855990&wi=420918&ws=homepage",
+  "beeld": "https://static-dscn.net/19868/1855990/?wi=420918&ws=homepage",
   "breedte": 300,
   "hoogte": 250,
-  "bijgewerkt": "2026-10-19 11:28:23",
+  "bijgewerkt": "2026-02-20 11:12:24",
+  "programma": "Kids-World (INT)",
+  "artikelen": {},
+  "gewicht": 1
+ },
+ {
+  "programma_id": 19527,
+  "advertentie_id": 1966749,
+  "vorm": "blok",
+  "link": "https://aff.little-dutch.com/c/?si=19527&li=1966749&wi=420918&ws=homepage",
+  "beeld": "https://static-dscn.net/19527/1966749/?wi=420918&ws=homepage",
+  "breedte": 300,
+  "hoogte": 250,
+  "bijgewerkt": "2026-09-28 14:20:45",
   "programma": "Little Dutch (NL)",
   "artikelen": {
    "babykamer-trends-2026": 15
@@ -103,14 +116,27 @@
   "gewicht": 1
  },
  {
-  "programma_id": 19527,
-  "advertentie_id": 1979720,
+  "programma_id": 19868,
+  "advertentie_id": 1855987,
   "vorm": "breed",
-  "link": "https://aff.little-dutch.com/c/?si=19527&li=1979720&wi=420918&ws=homepage",
-  "beeld": "https://static-dscn.net/19527/1979720/?wi=420918&ws=homepage",
+  "link": "https://glp8.net/c/?si=19868&li=1855987&wi=420918&ws=homepage",
+  "beeld": "https://static-dscn.net/19868/1855987/?wi=420918&ws=homepage",
   "breedte": 728,
   "hoogte": 90,
-  "bijgewerkt": "2026-10-19 11:28:23",
+  "bijgewerkt": "2026-02-20 11:12:24",
+  "programma": "Kids-World (INT)",
+  "artikelen": {},
+  "gewicht": 1
+ },
+ {
+  "programma_id": 19527,
+  "advertentie_id": 1966754,
+  "vorm": "breed",
+  "link": "https://aff.little-dutch.com/c/?si=19527&li=1966754&wi=420918&ws=homepage",
+  "beeld": "https://static-dscn.net/19527/1966754/?wi=420918&ws=homepage",
+  "breedte": 728,
+  "hoogte": 90,
+  "bijgewerkt": "2026-09-28 14:20:45",
   "programma": "Little Dutch (NL)",
   "artikelen": {
    "babykamer-trends-2026": 15

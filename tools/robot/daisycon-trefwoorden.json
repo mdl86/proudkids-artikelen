@@ -207,5 +207,33 @@
   ],
   "bron": "model",
   "datum": "2026-12-17"
+ },
+ "19868": {
+  "naam": "Kids-World (INT)",
+  "woorden": [
+   "kids-world",
+   "kinderkleding",
+   "speelgoed voor kinderen",
+   "babykleding",
+   "peuterspeelgoed",
+   "educatief speelgoed",
+   "bouwspeelgoed",
+   "kinderfeestje",
+   "verjaardagscadeau voor kinderen",
+   "knutselpakket",
+   "kinderkamer inrichten",
+   "kinderbed",
+   "kinderschoenen",
+   "schoolrugzak",
+   "puzzels voor kinderen",
+   "bordspellen voor kinderen",
+   "buitenspeelgoed",
+   "kinderfiets",
+   "onesie",
+   "pyjama voor kinderen",
+   "winterjas voor kinderen"
+  ],
+  "bron": "model",
+  "datum": "2026-12-19"
  }
 }
