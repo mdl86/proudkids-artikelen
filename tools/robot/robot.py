@@ -120,7 +120,9 @@ def kies(soort, slug=None, overslaan=()):
         for d in regels("ONDERWERPEN.md"):
             if len(d) < 4:
                 continue
-            o = {"slug": d[0], "titel": d[1], "categorie": d[2], "zoekwoorden": d[3], "aanwijzing": "",
+            o = {"slug": d[0], "titel": d[1], "categorie": d[2], "zoekwoorden": d[3],
+                 "aanwijzing": next((v.split(":", 1)[1].strip() for v in d[4:]
+                                     if v.lower().startswith("aanwijzing:")), ""),
                  "domeinen": extra_domeinen(d)}
             if slug and o["slug"] != slug:
                 continue
