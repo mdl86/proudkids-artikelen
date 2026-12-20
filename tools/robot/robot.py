@@ -98,8 +98,8 @@ def piekmaanden(d):
 def extra_domeinen(d):
     """Extra veld 'domeinen: merk.nl, winkel.nl' in ONDERWERPEN.md: eigen sites van het merk of de verkoper.
     Nodig bij onderwerpen over een merk of product, anders vindt de robot alleen algemene bronnen."""
-    for veld in d[4:]:
-        if veld.lower().startswith("domeinen:"):
+    for veld in d:
+        if isinstance(veld, str) and veld.lower().startswith("domeinen:"):
             return [x.strip().lower().removeprefix("www.") for x in veld.split(":", 1)[1].split(",") if x.strip()]
     return []
 
@@ -140,7 +140,8 @@ def kies(soort, slug=None, overslaan=()):
             if len(d) < 3:
                 continue
             o = {"slug": d[0], "categorie": d[1], "zoekwoorden": d[2],
-                 "aanwijzing": d[3] if len(d) > 3 else ""}
+                 "aanwijzing": d[3] if len(d) > 3 and not d[3].lower().startswith("domeinen:") else "",
+                 "domeinen": extra_domeinen(d[3:]) if len(d) > 3 else []}
             if slug and o["slug"] != slug:
                 continue
             if not slug and (bestaat(o["slug"]) or s.get(sleutel(o["slug"]), 0) >= 2 or o["slug"] in overslaan):
@@ -234,8 +235,8 @@ def bronnen_zoeken(o, overslaan=()):
         "Geef daarna alleen de adressen, één per regel, zonder verdere tekst.")
     extra = o.get("domeinen") or []
     if extra:
-        vraagtekst += ("\n\nDit onderwerp gaat over een merk of product. Zoek daarom ook de eigen productpagina's, "
-                       "prijzen, specificaties en eventuele veiligheidsmeldingen op: " + ", ".join(extra) +
+        vraagtekst += ("\n\nDit onderwerp gaat over concrete producten, merken of plekken. Zoek daarom ook de eigen pagina's "
+                       "(prijzen, voorwaarden, openingstijden, specificaties, veiligheidsmeldingen) op: " + ", ".join(extra) +
                        ". Neem minstens twee van die pagina's op.")
     if overslaan:
         vraagtekst += ("\n\nDeze adressen zijn al geprobeerd; kies andere pagina's:\n" + "\n".join(overslaan))
@@ -760,7 +761,7 @@ def een_onderwerp(o, a):
             return mislukt(o, a, f"te weinig bronnen ({len(bronnen)} opgehaald; niet gelukt: {fouten_kort(mis)})")
         if o.get("domeinen") and not any(toegestaan(b["url"], o["domeinen"]) and not toegestaan(b["url"])
                                          for b in bronnen):
-            return mislukt(o, a, "onderwerp over een merk, maar geen pagina van het merk of de verkoper opgehaald")
+            return mislukt(o, a, "geen pagina van het merk, de verkoper of de plek zelf opgehaald")
         art = schrijven(o, bronnen)
         log(f"geschreven: {art['titel']}")
 

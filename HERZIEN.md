@@ -20,5 +20,5 @@ Formaat: slug | categorie | zoekwoorden waarop het artikel moet scoren | aanwijz
 14. kleuter-ontwikkeling | kleuter | ontwikkeling kleuter, kleuter 4 jaar ontwikkeling | Bronnen: NCJ, GroeiGids, NJi.
 15. zelfvertrouwen-stimuleren | kleuter | zelfvertrouwen kind, zelfvertrouwen kleuter stimuleren | Bronnen: NJi, Opvoedinformatie Nederland.
 16. 5x-verantwoorde-traktaties | schoolkids | gezonde traktaties, verantwoorde traktatie school | Bronnen: Voedingscentrum (traktaties), Gezonde School.
-17. de-10-leukste-gratis-uitjes-met-kinderen-in-nederland | schoolkids | gratis uitjes met kinderen, gratis uitjes | Controleer bij elke plek op de eigen site of het echt gratis is en onder welke voorwaarden. Wat niet (meer) klopt, gaat eruit.
+17. de-10-leukste-gratis-uitjes-met-kinderen-in-nederland | schoolkids | gratis uitjes met kinderen, gratis uitjes | Controleer bij elke plek op de eigen site of het echt gratis is en onder welke voorwaarden. Wat niet (meer) klopt, gaat eruit. | domeinen: hogeveluwe.nl, natuurmonumenten.nl, staatsbosbeheer.nl, uu.nl, bibliotheek.nl, kinderboerderijen.nl
 18. de-leukste-babykamertrends-van-2025 | zwangerschap | babykamer inrichten, babykamer ideeen | Maak het tijdloos (babykamer inrichten: waar let je op) met veilig slapen en veilige meubels volgens VeiligheidNL. Titel zonder jaartal; de slug blijft.
