@@ -193,3 +193,5 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 - Of er kliks of verkopen via Daisycon binnenkomen. In Daisycon onder Statistieken; kliks van de homepage hebben sub-id `homepage`, uit artikelen `artikel`.
 - Hoe de productfeeds van Daisycon er precies uitzien: `daisycon.py` leest JSON en XML en zoekt per product naar titel, link en prijs. Na de eerste goedgekeurde campagne met een feed toont `daisycon.py debug` de feeds; daarna de eerste prijstabel nakijken op de site.
 - Vanaf hier niet te zien: of de cron-regels op de server nog zo staan (`crontab -l | grep artikelrobot`) en of er al een eigen `ANTHROPIC_API_KEY_PROUDKIDS` in `.env` staat.
+
+- 20 december 2026: herziening 'gratis uitjes met kinderen' mislukte (alleen officiële bronnen toegestaan). HERZIEN.md heeft daar nu 'domeinen:' met de sites van de uitjes (Hoge Veluwe, Natuurmonumenten, Staatsbosbeheer, UU, bibliotheek, kinderboerderijen); de robot mag die nu gebruiken en heeft er minstens één nodig.
