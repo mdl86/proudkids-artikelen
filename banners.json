@@ -26,6 +26,19 @@
   "gewicht": 1
  },
  {
+  "programma_id": 18815,
+  "advertentie_id": 1899559,
+  "vorm": "blok",
+  "link": "https://bdt9.net/c/?si=18815&li=1899559&wi=420918&ws=homepage",
+  "beeld": "https://static-dscn.net/18815/1899559/?wi=420918&ws=homepage",
+  "breedte": 300,
+  "hoogte": 250,
+  "bijgewerkt": "2025-11-13 17:13:38",
+  "programma": "Kwebbels Kinderboeken",
+  "artikelen": {},
+  "gewicht": 1
+ },
+ {
   "programma_id": 19527,
   "advertentie_id": 1966749,
   "vorm": "blok",
@@ -67,6 +80,19 @@
   "artikelen": {
    "kinderopvangtoeslag-2027": 26
   },
+  "gewicht": 1
+ },
+ {
+  "programma_id": 20567,
+  "advertentie_id": 1998569,
+  "vorm": "blok",
+  "link": "https://glp8.net/c/?si=20567&li=1998569&wi=420918&ws=homepage",
+  "beeld": "https://static-dscn.net/20567/1998569/?wi=420918&ws=homepage",
+  "breedte": 300,
+  "hoogte": 250,
+  "bijgewerkt": "2026-11-16 15:00:03",
+  "programma": "Tiny Library",
+  "artikelen": {},
   "gewicht": 1
  },
  {
@@ -148,6 +174,19 @@
   "gewicht": 1
  },
  {
+  "programma_id": 18073,
+  "advertentie_id": 1783125,
+  "vorm": "breed",
+  "link": "https://bdt9.net/c/?si=18073&li=1783125&wi=420918&ws=homepage",
+  "beeld": "https://static-dscn.net/18073/1783125/?wi=420918&ws=homepage",
+  "breedte": 728,
+  "hoogte": 90,
+  "bijgewerkt": "2023-11-17 14:14:27",
+  "programma": "MEL Science (INT)",
+  "artikelen": {},
+  "gewicht": 1
+ },
+ {
   "programma_id": 16616,
   "advertentie_id": 1810680,
   "vorm": "breed",
@@ -173,6 +212,19 @@
   "artikelen": {
    "kinderopvangtoeslag-2027": 26
   },
+  "gewicht": 1
+ },
+ {
+  "programma_id": 20567,
+  "advertentie_id": 1947344,
+  "vorm": "breed",
+  "link": "https://glp8.net/c/?si=20567&li=1947344&wi=420918&ws=homepage",
+  "beeld": "https://static-dscn.net/20567/1947344/?wi=420918&ws=homepage",
+  "breedte": 728,
+  "hoogte": 90,
+  "bijgewerkt": "2026-09-03 15:58:20",
+  "programma": "Tiny Library",
+  "artikelen": {},
   "gewicht": 1
  },
  {
