@@ -266,7 +266,155 @@
 		});
 	}
 
-	var hulpen = { 'uitgerekende-datum': uitgerekendeDatum, 'verlof': verlof };
+	// Namenkiezer: filteren op jongen of meisje, beginletter, lengte en een stukje van de naam; favorieten blijven op dit apparaat.
+	function namenkiezer(blok) {
+		var form = blok.querySelector('form');
+		var uit = blok.querySelector('.ev-namen__uitkomst');
+		var lijstje = blok.querySelector('.ev-namen__lijstje');
+		var gekopieerd = blok.querySelector('.ev-namen__gekopieerd');
+		var bron = blok.querySelector('[data-namen]');
+		var namen;
+		try { namen = JSON.parse(bron.textContent); } catch (e) { return; }
+		if (!namen || !namen.jongen || !namen.meisje) { return; }
+
+		var SLEUTEL = 'proudkids-namen';
+		var MAX = 120;
+		var keuze = { letter: '', lengte: '' };
+		var toonAlles = false;
+		var favorieten = [];
+		try {
+			var bewaard = JSON.parse(window.localStorage.getItem(SLEUTEL) || '[]');
+			if (Array.isArray(bewaard)) {
+				favorieten = bewaard.filter(function (n) { return typeof n === 'string' && n.length < 30; }).slice(0, 200);
+			}
+		} catch (e) { favorieten = []; }
+		function bewaar() {
+			try { window.localStorage.setItem(SLEUTEL, JSON.stringify(favorieten)); } catch (e) { /* dan alleen voor dit bezoek */ }
+		}
+		function kaal(tekst) {
+			return tekst.normalize ? tekst.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() : tekst.toLowerCase();
+		}
+		function soort() { return form.querySelector('input[name="soort"]:checked').value; }
+		function alleNamen() {
+			var s = soort();
+			if (s !== 'allebei') { return namen[s].slice(); }
+			var gezien = {}, samen = [];
+			namen.jongen.concat(namen.meisje).forEach(function (n) { if (!gezien[n]) { gezien[n] = 1; samen.push(n); } });
+			return samen.sort(function (a, b) { return kaal(a) < kaal(b) ? -1 : (kaal(a) > kaal(b) ? 1 : 0); });
+		}
+		function knop(naam) {
+			var b = el('button', naam, 'ev-naam');
+			var aan = favorieten.indexOf(naam) !== -1;
+			b.type = 'button';
+			b.setAttribute('aria-pressed', aan ? 'true' : 'false');
+			b.setAttribute('aria-label', naam + (aan ? ', staat op je lijstje' : ', op je lijstje zetten'));
+			b.setAttribute('data-naam', naam);
+			return b;
+		}
+		function toonLijstje() {
+			var rij = lijstje.querySelector('ul');
+			rij.replaceChildren.apply(rij, favorieten.map(function (naam) {
+				var li = el('li');
+				li.appendChild(knop(naam));
+				return li;
+			}));
+			lijstje.hidden = !favorieten.length;
+		}
+		function toon() {
+			var getypt = (form.elements.deel.value || '').trim();
+			var deel = kaal(getypt);
+			var gevonden = alleNamen().filter(function (naam) {
+				var k = kaal(naam);
+				if (keuze.letter && k.charAt(0) !== keuze.letter.toLowerCase()) { return false; }
+				if (keuze.lengte) {
+					var n = +keuze.lengte, len = Array.from ? Array.from(naam).length : naam.length;
+					if (n === 3 ? len > 3 : (n === 7 ? len < 7 : len !== n)) { return false; }
+				}
+				return !deel || k.indexOf(deel) !== -1;
+			});
+			var nodes = [];
+			var wat = { jongen: 'jongensnamen', meisje: 'meisjesnamen', allebei: 'namen' }[soort()];
+			var filter = (keuze.letter ? ' met een ' + keuze.letter : '') + (keuze.lengte ? ({ 3: ' van 3 letters of korter', 7: ' van 7 letters of langer' }[keuze.lengte] || ' van ' + keuze.lengte + ' letters') : '') + (deel ? ' met "' + getypt + '" erin' : '');
+			if (!gevonden.length) {
+				nodes.push(el('p', 'Geen ' + wat + filter + ' in onze lijst. Kies een andere letter of lengte.', 'ev-namen__aantal'));
+			} else {
+				nodes.push(el('p', gevonden.length + ' ' + (gevonden.length === 1 ? wat.replace(/namen$/, 'naam') : wat) + filter + '. Tik op een naam om hem op je lijstje te zetten.', 'ev-namen__aantal'));
+				var rij = el('ul', '', 'ev-namen__rij');
+				gevonden.slice(0, toonAlles ? gevonden.length : MAX).forEach(function (naam) {
+					var li = el('li');
+					li.appendChild(knop(naam));
+					rij.appendChild(li);
+				});
+				nodes.push(rij);
+				if (!toonAlles && gevonden.length > MAX) {
+					var meer = el('button', 'Toon alle ' + gevonden.length + ' namen', 'ev-namen__meer');
+					meer.type = 'button';
+					meer.addEventListener('click', function () { toonAlles = true; toon(); });
+					nodes.push(meer);
+				}
+			}
+			uit.hidden = false;
+			uit.replaceChildren.apply(uit, nodes);
+		}
+
+		blok.addEventListener('click', function (e) {
+			var naamKnop = e.target.closest ? e.target.closest('.ev-naam') : null;
+			if (naamKnop) {
+				var naam = naamKnop.getAttribute('data-naam');
+				var i = favorieten.indexOf(naam);
+				if (i === -1) { favorieten.push(naam); } else { favorieten.splice(i, 1); }
+				bewaar();
+				gekopieerd.textContent = '';
+				blok.querySelectorAll('.ev-naam').forEach(function (b) {
+					if (b.getAttribute('data-naam') === naam) {
+						b.setAttribute('aria-pressed', i === -1 ? 'true' : 'false');
+						b.setAttribute('aria-label', naam + (i === -1 ? ', staat op je lijstje' : ', op je lijstje zetten'));
+					}
+				});
+				var terug = uit.contains(naamKnop) ? null : naamKnop.parentNode.previousElementSibling || naamKnop.parentNode.nextElementSibling;
+				toonLijstje();
+				if (terug && terug.firstChild && terug.firstChild.focus) { terug.firstChild.focus(); }
+				return;
+			}
+			var filterKnop = e.target.closest ? e.target.closest('.ev-namen__knoppen button') : null;
+			if (filterKnop) {
+				var groep = filterKnop.parentNode;
+				groep.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b === filterKnop ? 'true' : 'false'); });
+				keuze[groep.getAttribute('data-filter')] = filterKnop.getAttribute('data-waarde');
+				toonAlles = false;
+				toon();
+				return;
+			}
+			if (e.target.hasAttribute && e.target.hasAttribute('data-kopieer')) {
+				var tekst = favorieten.join(', ');
+				var klaar = function () { gekopieerd.textContent = 'Gekopieerd: ' + tekst; };
+				if (navigator.clipboard && navigator.clipboard.writeText) {
+					navigator.clipboard.writeText(tekst).then(klaar, function () { gekopieerd.textContent = tekst; });
+				} else {
+					gekopieerd.textContent = tekst;
+				}
+			}
+		});
+		form.addEventListener('change', function () { toonAlles = false; toon(); });
+		form.addEventListener('input', function (e) { if (e.target.name === 'deel') { toonAlles = false; toon(); } });
+		form.addEventListener('submit', function (e) { e.preventDefault(); });
+
+		// Wie op een pagina als /jongensnamen-met-een-m/ binnenkomt, kan de keuze in het adres meekrijgen (#jongen-m).
+		var start = /^#(jongen|meisje)(?:-([a-z]))?$/.exec(window.location.hash || '');
+		if (start) {
+			form.querySelector('input[name="soort"][value="' + start[1] + '"]').checked = true;
+			if (start[2]) {
+				keuze.letter = start[2].toUpperCase();
+				blok.querySelectorAll('[data-filter="letter"] button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-waarde') === keuze.letter ? 'true' : 'false'); });
+			}
+		}
+		form.hidden = false;
+		blok.classList.add('is-actief');
+		toonLijstje();
+		toon();
+	}
+
+	var hulpen = { 'uitgerekende-datum': uitgerekendeDatum, 'verlof': verlof, 'namenkiezer': namenkiezer };
 	document.querySelectorAll('[data-rekenhulp]').forEach(function (blok) {
 		var f = hulpen[blok.getAttribute('data-rekenhulp')];
 		if (f) { f(blok); }

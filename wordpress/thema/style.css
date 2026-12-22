@@ -1,7 +1,7 @@
 /*
 Theme Name: Proudkids
 Description: Snel, toegankelijk thema voor proudkids.nl. Uitleg en inspiratie voor ouders, van zwangerschap tot schoolkind.
-Version: 1.0.8
+Version: 1.0.9
 Requires at least: 6.4
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -263,6 +263,30 @@ p{margin:0}
 .ev-rekenhulp__uitkomst .wp-block-table td{display:block;padding:0}
 .ev-rekenhulp__uitkomst .wp-block-table td:first-child{margin-bottom:2px}
 }
+.ev-namen__knoppen{border:0;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.ev-namen__knoppen legend{font-weight:600;margin-bottom:8px;padding:0}
+.ev-namen__knoppen button{font:inherit;min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--ev-rand);border-radius:12px;background:#fff;color:var(--ev-inkt);cursor:pointer}
+.ev-namen__knoppen button:hover{border-color:var(--ev-inkt)}
+.ev-namen__knoppen button[aria-pressed="true"]{background:var(--ev-inkt);border-color:var(--ev-inkt);color:#fff;font-weight:600}
+.ev-namen__soort{flex-direction:row;flex-wrap:wrap;gap:8px 20px}
+.ev-namen__zoek{max-width:320px;margin-bottom:4px}
+.ev-namen__aantal{margin:0 0 12px;color:var(--ev-grijs)}
+.ev-namen__rij{list-style:none;margin:0 0 16px !important;padding:0 !important;display:flex;flex-wrap:wrap;gap:8px}
+.ev-namen__rij li{margin:0 !important}
+.ev-naam{font:inherit;min-height:44px;padding:0 14px 0 12px;border:1px solid var(--ev-rand);border-radius:999px;background:#fff;color:var(--ev-inkt);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.ev-naam::before{content:"\2661";color:var(--ev-link);font-size:18px;line-height:1}
+.ev-naam:hover{border-color:var(--ev-link)}
+.ev-naam[aria-pressed="true"]{background:var(--ev-link);border-color:var(--ev-link);color:#fff;font-weight:600}
+.ev-naam[aria-pressed="true"]::before{content:"\2665";color:#fff}
+.ev-namen__meer{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border:1px solid var(--ev-inkt);border-radius:12px;background:#fff;color:var(--ev-inkt);cursor:pointer}
+.ev-namen__lijstje{margin-top:8px;padding:16px;border-radius:16px;background:#fff;border:1px solid var(--ev-rand)}
+.ev-namen__lijstje .ev-rekenhulp__kop{margin-top:0}
+.ev-namen__lijstje p{margin:0}
+.ev-namen__gekopieerd{font-size:14px;color:var(--ev-grijs);margin-left:8px}
+.ev-namen__alfabet{margin-top:24px}
+.ev-namen__alfabet details{border-top:1px solid var(--ev-rand);padding:0}
+.ev-namen__alfabet summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.ev-namen__alfabet details p{margin:0 0 14px}
 
 .ev-zij .ev-advertentie{margin:0 !important}
 .ev-inhoud .ev-advertentie img{border-radius:12px}
