@@ -206,4 +206,4 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 
 - 20 december 2026: herziening 'gratis uitjes met kinderen' mislukte (alleen officiële bronnen toegestaan). HERZIEN.md heeft daar nu 'domeinen:' met de sites van de uitjes (Hoge Veluwe, Natuurmonumenten, Staatsbosbeheer, UU, bibliotheek, kinderboerderijen); de robot mag die nu gebruiken en heeft er minstens één nodig.
 
-- 23 december 2026: artikel schooladvies-groep-8 had een foto van schoolkinderen in een vervallen straat in Havana. Met de hand vervangen door een vader en zoon met huiswerk (pexels:39191138). Robot (alle sites): de fotokeuze weigert nu foto's waarvan de omgeving zichtbaar niet Nederlands is.
+- 23 december 2026: artikel schooladvies-groep-8 had een foto van schoolkinderen in een vervallen straat in Havana. Met de hand vervangen door een vader en zoon met huiswerk (pexels:39191138). Robot (alle sites): de fotokeuze weigert nu foto's waarvan de omgeving niet past bij Nederland of een vergelijkbaar westers land (hoeft niet per se Nederland te zijn).

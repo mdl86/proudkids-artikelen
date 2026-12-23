@@ -566,12 +566,12 @@ def foto(zoektermen, slug, onderwerp=""):
                       "tekeningen, illustraties, 3D-renders, collages, tekst of logo's in beeld, merknamen, sombere of "
                       "vervuilende beelden (fabrieken, rook), beelden die niets met het onderwerp te maken hebben, "
                       "ouderwetse of speelgoedversies van producten, en onveilige situaties met kinderen. "
-                      "De foto moet in Nederland gemaakt kunnen zijn: weiger foto's die zichtbaar uit een ander land of "
-                      "een andere wereld komen (tropische of vervallen straten, buitenlandse schooluniformen, "
-                      "klaslokalen die er duidelijk niet Nederlands uitzien, buitenlandse opschriften of verkeersborden, "
-                      "palmen, woestijn, hoge bergen). Kies bij twijfel liever een neutrale foto dichtbij "
-                      "(handen, een tafel, een kind met een ouder thuis) of nummer 0. Het gaat hierbij om de omgeving, "
-                      "niet om hoe de mensen op de foto eruitzien. "
+                      "De omgeving moet voor een Nederlandse lezer herkenbaar zijn: Nederland of een vergelijkbaar westers land. "
+                      "Het hoeft dus niet per se Nederland te zijn, maar weiger foto's waarvan de omgeving daar duidelijk "
+                      "niet bij past (tropische of vervallen straten, schooluniformen en klaslokalen zoals je die hier "
+                      "niet ziet, opschriften in een niet-westers schrift, palmen, woestijn). Kies bij twijfel liever "
+                      "een neutrale foto dichtbij (handen, een tafel, een kind met een ouder thuis) of nummer 0. "
+                      "Het gaat hierbij om de omgeving, niet om hoe de mensen op de foto eruitzien. "
                       "Beschrijf daarna kort wat er echt op de gekozen foto staat.",
                       [{"role": "user", "content": inhoud}], tools=[FOTO_KIES],
                       tool_choice={"type": "tool", "name": "foto_kiezen"}, max_tokens=400, naam="foto")
