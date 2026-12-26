@@ -22,7 +22,9 @@
   "hoogte": 250,
   "bijgewerkt": "2026-02-20 11:12:24",
   "programma": "Kids-World (INT)",
-  "artikelen": {},
+  "artikelen": {
+   "kinderfiets-maat-per-leeftijd": 11
+  },
   "gewicht": 1
  },
  {
@@ -154,7 +156,9 @@
   "hoogte": 90,
   "bijgewerkt": "2026-02-20 11:12:24",
   "programma": "Kids-World (INT)",
-  "artikelen": {},
+  "artikelen": {
+   "kinderfiets-maat-per-leeftijd": 11
+  },
   "gewicht": 1
  },
  {
