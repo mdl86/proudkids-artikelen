@@ -207,3 +207,10 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
 - 20 december 2026: herziening 'gratis uitjes met kinderen' mislukte (alleen officiële bronnen toegestaan). HERZIEN.md heeft daar nu 'domeinen:' met de sites van de uitjes (Hoge Veluwe, Natuurmonumenten, Staatsbosbeheer, UU, bibliotheek, kinderboerderijen); de robot mag die nu gebruiken en heeft er minstens één nodig.
 
 - 23 december 2026: artikel schooladvies-groep-8 had een foto van schoolkinderen in een vervallen straat in Havana. Met de hand vervangen door een vader en zoon met huiswerk (pexels:39191138). Robot (alle sites): de fotokeuze weigert nu foto's waarvan de omgeving niet past bij Nederland of een vergelijkbaar westers land (hoeft niet per se Nederland te zijn).
+- 27 december 2026 (hoofdgesprek, Chrome): andere netwerken nagekeken voor proudkids. Niets aangevraagd; proudkids staat daar nog niet als site (de accounts bij TradeTracker en Awin zijn van welkvakantiepark; een extra site toevoegen kan pas na het ja van de eigenaar).
+  - Daisycon (media 420918): 12 campagnes aangemeld (o.a. Tiny Library, Little Dutch, Mijn Hummeltje, Kids-World, Studio Bambacht, Van Asten, Oppasland, invulboekjes.nl, Goedgemerkt, Vici Bikes, MEL Science, Kwebbels); 6 aangevraagd (Ouwehands, Dierenbos, Beekse Bergen resorts, B-carebaby, Pipoos, Ilovespeelgoed); 5 afgekeurd (Easywalker, De Roze Doos, Dreumesenzo, Lazy Lama, LEGO). De robot meldt zelf 3 per week aan.
+  - TradeTracker: o.a. HEMA 3%, Vertbaudet 6,5%, Zeeman 5,6%, Lidl-shop 5%, TerStal 5%, De Grote Speelgoedwinkel 6%, Houtenspeelgoed-shop 7%, Alectobaby 7%, Babykadowinkel 7%, Kidzstore 6%, Speelgoedpostorder 6%, Opentopzwanger 8%, Loikidzz 20 euro.
+  - Awin (Nederland): o.a. Prenatal, Toychamp, Top1toys, Babydrogist, Joolz, Babys Only, Little Dreamers, kidzsupplies, Snoozebaby, Baby Tula, Petite Amelie, Spellenrijk, One2track, Lidl, Action, Mepal.
+  - TradeDoubler: niet te bekijken zolang de site van welkvakantiepark daar wacht op validatie.
+  - Foto bij schooladvies-groep-8 staat live (pexels 39191138, vader en zoon aan tafel).
+
