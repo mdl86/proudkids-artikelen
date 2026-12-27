@@ -213,4 +213,5 @@ Prijstabellen: `PRIJZEN.md` noemt artikelen die een tabel met actuele prijzen kr
   - Awin (Nederland): o.a. Prenatal, Toychamp, Top1toys, Babydrogist, Joolz, Babys Only, Little Dreamers, kidzsupplies, Snoozebaby, Baby Tula, Petite Amelie, Spellenrijk, One2track, Lidl, Action, Mepal.
   - TradeDoubler: niet te bekijken zolang de site van welkvakantiepark daar wacht op validatie.
   - Foto bij schooladvies-groep-8 staat live (pexels 39191138, vader en zoon aan tafel).
+- 27 december 2026, 21:45 (ja van de eigenaar): proudkids.nl toegevoegd als extra site bij TradeTracker (#528291, Content publisher, Baby en kinderen; status Onder beoordeling) en als extra pagina in het Awin-account van welkvakantiepark (3190639; branches Baby en peuter, Kinderkleding, Speelgoed en games). Campagnes daar pas aanvragen na goedkeuring van de site en het ja van de eigenaar. Links van deze netwerken komen met de hand onder de daisycon-markeringen in `AFFILIATE.md`.
 
