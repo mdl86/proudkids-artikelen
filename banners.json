@@ -10,7 +10,7 @@
   "bijgewerkt": "2023-08-22 10:52:49",
   "programma": "Goedgemerkt (NL / BENL)",
   "artikelen": {},
-  "gewicht": 1
+  "gewicht": 2
  },
  {
   "programma_id": 19868,
@@ -25,7 +25,7 @@
   "artikelen": {
    "kinderfiets-maat-per-leeftijd": 16
   },
-  "gewicht": 1
+  "gewicht": 2
  },
  {
   "programma_id": 18815,
@@ -38,7 +38,7 @@
   "bijgewerkt": "2025-11-13 17:13:38",
   "programma": "Kwebbels Kinderboeken",
   "artikelen": {},
-  "gewicht": 1
+  "gewicht": 2
  },
  {
   "programma_id": 19527,
@@ -82,7 +82,7 @@
   "artikelen": {
    "kinderopvangtoeslag-2027": 26
   },
-  "gewicht": 1
+  "gewicht": 2
  },
  {
   "programma_id": 20567,
@@ -95,7 +95,7 @@
   "bijgewerkt": "2026-11-16 15:00:03",
   "programma": "Tiny Library",
   "artikelen": {},
-  "gewicht": 1
+  "gewicht": 2
  },
  {
   "programma_id": 16830,
@@ -113,7 +113,7 @@
    "best-getest-kinderwagens": 35,
    "de-leukste-babykamertrends-van-2025": 9
   },
-  "gewicht": 1
+  "gewicht": 2
  },
  {
   "programma_id": 14844,
@@ -131,7 +131,7 @@
    "best-getest-kinderwagens": 35,
    "de-leukste-babykamertrends-van-2025": 20
   },
-  "gewicht": 1
+  "gewicht": 2
  },
  {
   "programma_id": 12921,
@@ -144,7 +144,7 @@
   "bijgewerkt": "2023-08-22 10:52:50",
   "programma": "Goedgemerkt (NL / BENL)",
   "artikelen": {},
-  "gewicht": 1
+  "gewicht": 2
  },
  {
   "programma_id": 19868,
@@ -159,7 +159,7 @@
   "artikelen": {
    "kinderfiets-maat-per-leeftijd": 16
   },
-  "gewicht": 1
+  "gewicht": 2
  },
  {
   "programma_id": 19527,
@@ -188,7 +188,7 @@
   "bijgewerkt": "2023-11-17 14:14:27",
   "programma": "MEL Science (INT)",
   "artikelen": {},
-  "gewicht": 1
+  "gewicht": 2
  },
  {
   "programma_id": 16616,
@@ -216,7 +216,7 @@
   "artikelen": {
    "kinderopvangtoeslag-2027": 26
   },
-  "gewicht": 1
+  "gewicht": 2
  },
  {
   "programma_id": 20567,
@@ -229,7 +229,7 @@
   "bijgewerkt": "2026-09-03 15:58:20",
   "programma": "Tiny Library",
   "artikelen": {},
-  "gewicht": 1
+  "gewicht": 2
  },
  {
   "programma_id": 16830,
@@ -247,7 +247,7 @@
    "best-getest-kinderwagens": 35,
    "de-leukste-babykamertrends-van-2025": 9
   },
-  "gewicht": 1
+  "gewicht": 2
  },
  {
   "programma_id": 14844,
@@ -265,6 +265,6 @@
    "best-getest-kinderwagens": 35,
    "de-leukste-babykamertrends-van-2025": 20
   },
-  "gewicht": 1
+  "gewicht": 2
  }
 ]
