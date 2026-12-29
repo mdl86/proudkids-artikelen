@@ -23,6 +23,7 @@
   "bijgewerkt": "2026-02-20 11:12:24",
   "programma": "Kids-World (INT)",
   "artikelen": {
+   "cadeau-per-leeftijd": 7,
    "kinderfiets-maat-per-leeftijd": 16
   },
   "gewicht": 2
@@ -110,7 +111,7 @@
   "artikelen": {
    "babykamer-trends-2026": 6,
    "babyuitzet": 17,
-   "best-getest-kinderwagens": 35,
+   "best-getest-kinderwagens": 33,
    "de-leukste-babykamertrends-van-2025": 9
   },
   "gewicht": 2
@@ -128,10 +129,10 @@
   "artikelen": {
    "babykamer-trends-2026": 17,
    "babyuitzet": 17,
-   "best-getest-kinderwagens": 35,
+   "best-getest-kinderwagens": 33,
    "de-leukste-babykamertrends-van-2025": 20
   },
-  "gewicht": 2
+  "gewicht": 1
  },
  {
   "programma_id": 12921,
@@ -157,6 +158,7 @@
   "bijgewerkt": "2026-02-20 11:12:24",
   "programma": "Kids-World (INT)",
   "artikelen": {
+   "cadeau-per-leeftijd": 7,
    "kinderfiets-maat-per-leeftijd": 16
   },
   "gewicht": 2
@@ -244,7 +246,7 @@
   "artikelen": {
    "babykamer-trends-2026": 6,
    "babyuitzet": 17,
-   "best-getest-kinderwagens": 35,
+   "best-getest-kinderwagens": 33,
    "de-leukste-babykamertrends-van-2025": 9
   },
   "gewicht": 2
@@ -262,9 +264,9 @@
   "artikelen": {
    "babykamer-trends-2026": 17,
    "babyuitzet": 17,
-   "best-getest-kinderwagens": 35,
+   "best-getest-kinderwagens": 33,
    "de-leukste-babykamertrends-van-2025": 20
   },
-  "gewicht": 2
+  "gewicht": 1
  }
 ]
