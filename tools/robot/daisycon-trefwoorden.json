@@ -339,5 +339,54 @@
   ],
   "bron": "model",
   "datum": "2026-12-22"
+ },
+ "6813": {
+  "naam": "Lake Resort & Safari Resort Beekse Bergen",
+  "woorden": [
+   "lake resort & safari resort beekse bergen",
+   "beekse bergen",
+   "safaripark",
+   "safari resort",
+   "lake resort",
+   "safari lodge",
+   "safaritent",
+   "glamping",
+   "dierenpark",
+   "wildpark",
+   "olifanten",
+   "giraffen",
+   "bungalowpark",
+   "vakantiepark",
+   "dagje uit met kinderen",
+   "safari-ervaring"
+  ],
+  "bron": "model",
+  "datum": "2026-12-31"
+ },
+ "6815": {
+  "naam": "Dierenbos Vakantiepark - Libema",
+  "woorden": [
+   "dierenbos vakantiepark - libema",
+   "dierenbos",
+   "vakantiepark",
+   "gezinsvakantie",
+   "familievakantie met kinderen",
+   "vakantiehuisje",
+   "bungalowpark",
+   "dierenpark",
+   "dieren knuffelen",
+   "kinderboerderij",
+   "dierentuin",
+   "natuurvakantie",
+   "bosvakantie",
+   "zwembad op vakantiepark",
+   "binnenspeeltuin",
+   "overnachten in het bos",
+   "glamping",
+   "vakantie met dieren",
+   "dagje uit met kinderen"
+  ],
+  "bron": "model",
+  "datum": "2026-12-31"
  }
 }

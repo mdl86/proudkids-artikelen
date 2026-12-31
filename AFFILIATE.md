@@ -6,6 +6,8 @@ Formaat: aanbieder | netwerk | link | waarvoor (bijvoorbeeld: kinderwagen, autos
 De regels tussen de daisycon-markeringen hieronder worden elke nacht automatisch bijgewerkt door `tools/robot/daisycon.py`: alleen campagnes waarvoor deze site bij Daisycon is goedgekeurd. Staat er niets tussen, dan komen er geen affiliatelinks in artikelen. Zet links van andere netwerken onder de markeringen.
 
 <!-- daisycon: begin (automatisch bijgewerkt, niet met de hand wijzigen) -->
+Lake Resort & Safari Resort Beekse Bergen | Daisycon | https://ds1.nl/c/?si=6813&li=1319895&wi=420918&ws=artikel | winkel: www.beeksebergen.nl
+Dierenbos Vakantiepark - Libema | Daisycon | https://ds1.nl/c/?si=6815&li=1319951&wi=420918&ws=artikel | winkel: www.dierenbos.nl
 Oppasland | Daisycon | https://lt45.net/c/?si=12504&li=1548170&wi=420918&ws=artikel | winkel: www.oppasland.nl
 Goedgemerkt (NL / BENL) | Daisycon | https://lt45.net/c/?si=12921&li=1730703&wi=420918&ws=artikel | winkel: www.goedgemerkt.nl
 invulboekjes.nl | Daisycon | https://rkn3.net/c/?si=14523&li=1624985&wi=420918&ws=artikel | winkel: www.invulboekjes.nl
