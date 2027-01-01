@@ -112,6 +112,19 @@
   "gewicht": 2
  },
  {
+  "programma_id": 16414,
+  "advertentie_id": 1826050,
+  "vorm": "blok",
+  "link": "https://jf79.net/c/?si=16414&li=1826050&wi=420918&ws=homepage",
+  "beeld": "https://static-dscn.net/16414/1826050/?wi=420918&ws=homepage",
+  "breedte": 300,
+  "hoogte": 250,
+  "bijgewerkt": "2024-04-23 14:26:47",
+  "programma": "Ouwehands Dierenpark",
+  "artikelen": {},
+  "gewicht": 2
+ },
+ {
   "programma_id": 20567,
   "advertentie_id": 1998569,
   "vorm": "blok",
@@ -246,13 +259,13 @@
  },
  {
   "programma_id": 16616,
-  "advertentie_id": 1810680,
+  "advertentie_id": 1715125,
   "vorm": "breed",
-  "link": "https://jf79.net/c/?si=16616&li=1810680&wi=420918&ws=homepage",
-  "beeld": "https://static-dscn.net/16616/1810680/?wi=420918&ws=homepage",
-  "breedte": 960,
-  "hoogte": 125,
-  "bijgewerkt": "2026-12-16 12:41:48",
+  "link": "https://jf79.net/c/?si=16616&li=1715125&wi=420918&ws=homepage",
+  "beeld": "https://static-dscn.net/16616/1715125/?wi=420918&ws=homepage",
+  "breedte": 728,
+  "hoogte": 90,
+  "bijgewerkt": "2026-12-16 12:41:58",
   "programma": "Mijn Hummeltje (NL)",
   "artikelen": {},
   "gewicht": 1
@@ -270,6 +283,19 @@
   "artikelen": {
    "kinderopvangtoeslag-2027": 26
   },
+  "gewicht": 2
+ },
+ {
+  "programma_id": 16414,
+  "advertentie_id": 1826049,
+  "vorm": "breed",
+  "link": "https://jf79.net/c/?si=16414&li=1826049&wi=420918&ws=homepage",
+  "beeld": "https://static-dscn.net/16414/1826049/?wi=420918&ws=homepage",
+  "breedte": 970,
+  "hoogte": 250,
+  "bijgewerkt": "2024-04-23 14:26:47",
+  "programma": "Ouwehands Dierenpark",
+  "artikelen": {},
   "gewicht": 2
  },
  {
